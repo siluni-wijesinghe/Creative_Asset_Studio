@@ -1,22 +1,67 @@
 import express from "express";
+import multer from "multer";
+import sharp from "sharp";
+import { z } from "zod";
+import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { ASSET_TYPES, MAX_VERSION } from "../config/naming.js";
+import { AnalysisInputSchema, ProductInfoSchema } from "../schemas/aiSchemas.js";
 import {
   createProject,
   deleteProject,
   getProject,
   listProjects,
   renameProject,
+  saveAiState,
+  getSourceImage,
+  setSourceImage,
 } from "../db/projectsRepo.js";
 
 const router = express.Router();
+const statuses = ["draft", "edited", "approved"];
+const ContentEntrySchema = z.object({
+  text: z.string().max(10_000),
+  status: z.enum(statuses),
+  warnings: z.array(z.string().max(1_000)).max(50).optional(),
+  maxChars: z.number().int().min(1).max(10_000).optional(),
+});
+const NamingStateSchema = z.object({
+  product: z.string().max(100),
+  assetType: z.enum(ASSET_TYPES),
+  version: z.number().int().min(1).max(MAX_VERSION),
+});
+const AiStateSchema = z.object({
+  productInfo: ProductInfoSchema.default({}),
+  analysis: AnalysisInputSchema.nullable().default(null),
+  naming: NamingStateSchema.nullable().default(null),
+  description: z.object({
+    short: ContentEntrySchema.nullable().optional(),
+    ecommerce: ContentEntrySchema.nullable().optional(),
+    oneLine: ContentEntrySchema.nullable().optional(),
+  }).nullable().default(null),
+  altText: ContentEntrySchema.nullable().default(null),
+  captions: z.record(z.string().min(1).max(30), ContentEntrySchema.nullable()).default({}),
+  seo: z.object({
+    seoTitle: ContentEntrySchema.nullable().optional(),
+    metaDescription: ContentEntrySchema.nullable().optional(),
+    keywords: ContentEntrySchema.nullable().optional(),
+    filenameSuggestion: ContentEntrySchema.nullable().optional(),
+  }).nullable().default(null),
+}).strict();
+const parseAiStateJson = express.json({ limit: "1mb" });
+const sourceImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 const projectsStorageDir = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
   "storage",
   "projects",
 );
+const projectJsonParser = express.json();
 
 function validName(name) {
   if (typeof name !== "string") {
@@ -51,18 +96,46 @@ function logError(context, error) {
   console.error(`${context}: ${safeErrorDetails(error)}`);
 }
 
+function pathIsInside(parent, candidate) {
+  const relativePath = path.relative(parent, candidate);
+  return (
+    relativePath !== "" &&
+    relativePath !== ".." &&
+    !relativePath.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relativePath)
+  );
+}
+
 function projectStoragePath(id) {
   const resolvedPath = path.resolve(projectsStorageDir, id);
-  const relativePath = path.relative(projectsStorageDir, resolvedPath);
-  if (
-    relativePath === "" ||
-    relativePath === ".." ||
-    relativePath.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relativePath)
-  ) {
+  if (!pathIsInside(projectsStorageDir, resolvedPath)) {
     throw new Error("Resolved project storage path is outside the projects storage directory");
   }
   return resolvedPath;
+}
+
+function resolveStoredImagePath(id, storedPath) {
+  if (typeof storedPath !== "string" || storedPath.length === 0) {
+    throw new Error("Stored source image path is invalid");
+  }
+  const resolvedPath = path.resolve(storedPath);
+  const projectDir = projectStoragePath(id);
+  if (
+    !pathIsInside(projectsStorageDir, resolvedPath) ||
+    !pathIsInside(projectDir, resolvedPath)
+  ) {
+    throw new Error("Stored source image path is outside the project storage directory");
+  }
+  return resolvedPath;
+}
+
+function parseAiState(req, res, next) {
+  parseAiStateJson(req, res, (error) => {
+    if (error) {
+      return res.status(400).json({ error: "AI state is invalid" });
+    }
+    next();
+  });
 }
 
 router.get("/", async (req, res) => {
@@ -74,7 +147,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.post("/", async (req, res) => {
+router.post("/", projectJsonParser, async (req, res) => {
   try {
     const name = req.body?.name;
     if (name !== undefined) {
@@ -97,14 +170,21 @@ router.get("/:id", async (req, res) => {
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
     }
-    res.json(project);
+    const { sourceImage, generatedFiles, ...projectDetails } = project;
+    res.json({
+      ...projectDetails,
+      sourceImage: sourceImage
+        ? (({ stored_path, ...image }) => image)(sourceImage)
+        : null,
+      generatedFiles: generatedFiles.map(({ stored_path, ...file }) => file),
+    });
   } catch (error) {
     logError("Failed to get project", error);
     res.status(500).json({ error: "Something went wrong" });
   }
 });
 
-router.patch("/:id", async (req, res) => {
+router.patch("/:id", projectJsonParser, async (req, res) => {
   try {
     const name = validName(req.body?.name);
     if (name === null) {
@@ -148,6 +228,110 @@ router.delete("/:id", async (req, res) => {
     res.status(204).end();
   } catch (error) {
     logError("Failed to delete project", error);
+    res.status(500).json({ error: "Something went wrong" });
+  }
+});
+
+router.put("/:id/state", parseAiState, async (req, res) => {
+  try {
+    const parsedState = AiStateSchema.safeParse(req.body);
+    if (!parsedState.success) {
+      return res.status(400).json({ error: "AI state is invalid" });
+    }
+
+    const result = await saveAiState(req.params.id, parsedState.data);
+    if (!result) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+    res.json({ ok: true, savedAt: result.savedAt });
+  } catch (error) {
+    logError("Failed to save project AI state", error);
+    res.status(500).json({ error: "Something went wrong" });
+  }
+});
+
+router.post("/:id/source-image", sourceImageUpload.single("image"), async (req, res) => {
+  try {
+    const project = await getProject(req.params.id);
+    if (!project) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: "An image file is required" });
+    }
+
+    let metadata;
+    try {
+      metadata = await sharp(req.file.buffer).metadata();
+    } catch {
+      return res.status(400).json({ error: "Only valid JPG and PNG images are accepted" });
+    }
+    if (metadata.format !== "jpeg" && metadata.format !== "png") {
+      return res.status(400).json({ error: "Only valid JPG and PNG images are accepted" });
+    }
+
+    const projectDir = projectStoragePath(req.params.id);
+    const extension = metadata.format === "jpeg" ? "jpg" : "png";
+    const destination = path.join(projectDir, `source.${extension}`);
+    const mimeType = metadata.format === "jpeg" ? "image/jpeg" : "image/png";
+    await fs.mkdir(projectDir, { recursive: true });
+    await fs.writeFile(destination, req.file.buffer);
+
+    const oldStoredPath = await setSourceImage(req.params.id, {
+      originalName: req.file.originalname,
+      mimeType,
+      sizeBytes: req.file.size,
+      width: metadata.width ?? null,
+      height: metadata.height ?? null,
+      storedPath: destination,
+    });
+    const sourceImage = await getSourceImage(req.params.id);
+    if (!sourceImage) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+
+    if (oldStoredPath) {
+      try {
+        const oldPath = resolveStoredImagePath(req.params.id, oldStoredPath);
+        if (oldPath !== destination) {
+          await fs.rm(oldPath, { force: true });
+        }
+      } catch (error) {
+        logError("Failed to remove previous source image", error);
+      }
+    }
+
+    const { stored_path, ...responseImage } = sourceImage;
+    res.json(responseImage);
+  } catch (error) {
+    logError("Failed to save project source image", error);
+    res.status(500).json({ error: "Something went wrong" });
+  }
+});
+
+router.get("/:id/source-image", async (req, res) => {
+  try {
+    const sourceImage = await getSourceImage(req.params.id);
+    if (!sourceImage) {
+      return res.status(404).json({ error: "Source image not found" });
+    }
+
+    const imagePath = resolveStoredImagePath(req.params.id, sourceImage.stored_path);
+    const imageStream = createReadStream(imagePath);
+    imageStream.on("error", (error) => {
+      logError("Failed to stream project source image", error);
+      if (!res.headersSent) {
+        res.status(error.code === "ENOENT" ? 404 : 500).json({
+          error: error.code === "ENOENT" ? "Source image not found" : "Something went wrong",
+        });
+      } else {
+        res.destroy();
+      }
+    });
+    res.setHeader("Content-Type", sourceImage.mime_type);
+    imageStream.pipe(res);
+  } catch (error) {
+    logError("Failed to get project source image", error);
     res.status(500).json({ error: "Something went wrong" });
   }
 });

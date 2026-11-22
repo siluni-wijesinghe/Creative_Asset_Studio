@@ -13,10 +13,11 @@ const app = express();
 const PORT = 5000;
 
 app.use(cors());
-app.use(express.json());
 
 // Make finished images reachable in the browser at /generated/...
 app.use("/generated", express.static(generatedDir));
+app.use("/api/projects", projectsRoutes);
+app.use(express.json());
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "Creative Asset Studio server is running" });
@@ -44,7 +45,6 @@ app.get("/api/presets", (req, res) => {
 app.use("/api/assets", assetRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/naming", namingRoutes);
-app.use("/api/projects", projectsRoutes);
 
 // Error handler: any error passed with next(error) or thrown by Multer lands here
 app.use((error, req, res, next) => {

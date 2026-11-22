@@ -1,0 +1,90 @@
+{
+  "productInfo": {
+    "brand": "Harbor & Pine",
+    "name": "Stoneware coffee mug",
+    "notes": "Holds 350 ml and is dishwasher safe."
+  },
+  "analysis": {
+    "isProduct": true,
+    "productName": "blue stoneware coffee mug",
+    "category": "drinkware",
+    "visibleCharacteristics": [
+      "rounded ceramic body",
+      "curved handle",
+      "speckled blue glaze"
+    ],
+    "colors": [
+      "blue",
+      "cream"
+    ],
+    "material": "stoneware",
+    "brand": "Harbor & Pine",
+    "visibleText": [],
+    "summary": "A blue speckled stoneware mug with a rounded body and a curved handle.",
+    "keywords": [
+      "stoneware mug",
+      "blue coffee mug",
+      "ceramic drinkware"
+    ],
+    "tags": [
+      "#Stoneware",
+      "#CoffeeMug",
+      "#BlueGlaze"
+    ],
+    "confidence": 0.94,
+    "uncertainties": [],
+    "userProvided": {
+      "brand": true,
+      "productName": true
+    }
+  },
+  "naming": {
+    "product": "Stoneware coffee mug",
+    "assetType": "product",
+    "version": 1
+  },
+  "description": {
+    "short": {
+      "text": "A speckled blue stoneware mug with a rounded body and a comfortable curved handle, made for everyday coffee.",
+      "status": "edited",
+      "warnings": []
+    }
+  },
+  "altText": {
+    "text": "A speckled blue ceramic mug with a rounded body and curved handle.",
+    "status": "approved",
+    "warnings": []
+  },
+  "captions": {
+    "instagram": {
+      "text": "Make your coffee break a little more colorful with this speckled blue mug. ☕",
+      "status": "edited",
+      "warnings": [],
+      "maxChars": 600
+    }
+  },
+  "seo": {
+    "seoTitle": {
+      "text": "Blue Speckled Stoneware Coffee Mug",
+      "status": "draft",
+      "warnings": [],
+      "maxChars": 60
+    },
+    "metaDescription": {
+      "text": "A blue speckled stoneware coffee mug with a rounded body and curved handle, made for everyday coffee breaks.",
+      "status": "edited",
+      "warnings": [],
+      "maxChars": 155
+    },
+    "keywords": {
+      "text": "stoneware mug, blue coffee mug, speckled ceramic mug",
+      "status": "approved",
+      "warnings": []
+    },
+    "filenameSuggestion": {
+      "text": "blue-speckled-stoneware-mug",
+      "status": "draft",
+      "warnings": []
+    }
+  }
+}

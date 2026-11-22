@@ -12,3 +12,12 @@ curl -X PATCH http://localhost:5000/api/projects/PROJECT_ID -H "Content-Type: ap
 
 ### Delete a project
 curl -X DELETE http://localhost:5000/api/projects/PROJECT_ID
+
+### Save AI state from the sample payload
+curl -X PUT http://localhost:5000/api/projects/PROJECT_ID/state -H "Content-Type: application/json" -d @server/db/sample-state.json
+
+### Upload a project source image
+curl -X POST http://localhost:5000/api/projects/PROJECT_ID/source-image -F "image=@path/to/product.jpg"
+
+### Download a project source image
+curl http://localhost:5000/api/projects/PROJECT_ID/source-image -o source-image.jpg
