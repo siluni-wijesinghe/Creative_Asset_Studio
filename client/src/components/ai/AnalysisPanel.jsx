@@ -15,7 +15,7 @@ function Chips({ items }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((item) => (
-        <span key={item} className="rounded-full bg-stone-100 px-2.5 py-1 text-xs text-stone-700">
+        <span key={item} className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-stone-300">
           {item}
         </span>
       ))}
@@ -27,7 +27,7 @@ function Chips({ items }) {
 function Row({ label, children }) {
   return (
     <div className="mb-4">
-      <p className="mb-1.5 text-[13px] text-stone-500">{label}</p>
+      <p className="mb-1.5 text-[13px] text-stone-300">{label}</p>
       {children}
     </div>
   );
@@ -38,8 +38,8 @@ function Fact({ label, value, byUser }) {
   const unknown = isUnknown(value);
   return (
     <div>
-      <p className="mb-0.5 text-[13px] text-stone-500">{label}</p>
-      <p className={`text-sm ${unknown ? "text-stone-400" : "font-semibold"}`}>
+      <p className="mb-0.5 text-[13px] text-stone-300">{label}</p>
+      <p className={`text-sm ${unknown ? "text-stone-400" : "font-semibold text-white"}`}>
         {unknown ? "Unknown" : value}
         {byUser && !unknown && (
           <span className="ml-1.5 text-xs font-normal text-stone-400">(you provided)</span>
@@ -54,20 +54,20 @@ function AnalysisPanel({ analysis }) {
   const percent = Math.round(analysis.confidence * 100);
 
   return (
-    <div className="mt-3 rounded-2xl border-[1.5px] border-stone-200 bg-white p-4">
+    <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4 text-stone-300">
       {!analysis.isProduct && (
-        <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p className="mb-4 rounded-xl border border-amber-300/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
           This doesn't look like a product photo, so these results may not be useful.
         </p>
       )}
 
-      <h3 className="text-base font-semibold">
+      <h3 className="text-base font-semibold text-white">
         {isUnknown(analysis.productName) ? "Unknown product" : analysis.productName}
         {analysis.userProvided.productName && !isUnknown(analysis.productName) && (
           <span className="ml-1.5 text-xs font-normal text-stone-400">(you provided)</span>
         )}
       </h3>
-      <p className="mb-4 text-sm text-stone-500">
+      <p className="mb-4 text-sm text-stone-300">
         {isUnknown(analysis.category) ? "Category unknown" : analysis.category}
       </p>
 
@@ -96,7 +96,7 @@ function AnalysisPanel({ analysis }) {
 
       {analysis.uncertainties.length > 0 && (
         <Row label="What the AI couldn't tell">
-          <ul className="list-disc pl-5 text-sm text-stone-600">
+          <ul className="list-disc pl-5 text-sm text-stone-300">
             {analysis.uncertainties.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -106,14 +106,14 @@ function AnalysisPanel({ analysis }) {
 
       {/* The model's own estimate. A guide, not a guarantee. */}
       <div className="mb-3">
-        <div className="mb-1.5 flex justify-between text-[13px] text-stone-500">
+        <div className="mb-1.5 flex justify-between text-[13px] text-stone-300">
           <span>AI confidence (its own estimate)</span>
           <span>
             {confidenceLabel(analysis.confidence)} · {percent}%
           </span>
         </div>
-        <div className="h-1.5 w-full rounded-full bg-stone-100">
-          <div className="h-full rounded-full bg-stone-900" style={{ width: `${percent}%` }} />
+        <div className="h-1.5 w-full rounded-full bg-white/10">
+          <div className="h-full rounded-full bg-sage-soft" style={{ width: `${percent}%` }} />
         </div>
       </div>
 

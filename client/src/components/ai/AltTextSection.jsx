@@ -23,9 +23,9 @@ function AltTextSection({ analysis, item, setItem }) {
   }
 
   return (
-    <div className="mt-6 rounded-2xl border-[1.5px] border-stone-200 bg-white p-4">
-      <h3 className="mb-1 text-sm font-semibold">Alt text</h3>
-      <p className="mb-3 text-[13px] text-stone-500">
+    <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4 text-stone-300">
+      <h3 className="mb-1 text-sm font-semibold text-white">Alt text</h3>
+      <p className="mb-3 text-[13px] text-stone-300">
         A short description of what the photo shows, for screen readers and search engines.
       </p>
 
@@ -36,7 +36,7 @@ function AltTextSection({ analysis, item, setItem }) {
       )}
 
       {error && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>
       )}
 
       {item && (

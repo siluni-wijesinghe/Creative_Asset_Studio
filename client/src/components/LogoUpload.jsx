@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import LogoEditor from "./LogoEditor";
 import SecondaryButton from "./SecondaryButton";
+import CardShell from "./CardShell";
 
 // Logos are usually PNG (they can be transparent), but JPG is fine too.
 const ALLOWED_TYPES = ["image/png", "image/jpeg"];
@@ -40,27 +41,22 @@ function LogoUpload({
   }
 
   return (
-    <section className="mt-10">
-      <h2 className="mb-4 text-base font-semibold">
-        Brand{" "}
-        <span className="text-[13px] font-normal text-stone-400">(optional)</span>
-      </h2>
-
-      <div className="flex items-center gap-4 rounded-2xl border-[1.5px] border-stone-200 bg-white p-4">
+    <CardShell step="03" label="Brand" title="Add your logo" accent="cream">
+      <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 text-white">
         {logoPreviewUrl ? (
           <>
-            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-stone-100">
+            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white/10">
               <img className="max-h-full max-w-full" src={logoPreviewUrl} alt="Logo preview" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="mb-1 break-all text-sm font-semibold">{logoFile.name}</p>
-              <p className="text-sm text-stone-500">Logo added</p>
+              <p className="mb-1 break-all text-sm font-semibold text-white">{logoFile.name}</p>
+              <p className="text-sm text-stone-300">Logo added</p>
             </div>
             <SecondaryButton onClick={onLogoRemoved}>Remove</SecondaryButton>
           </>
         ) : (
           <>
-            <p className="flex-1 text-sm text-stone-500">
+            <p className="flex-1 text-sm text-stone-300">
               Add your logo to place it on every asset. PNG or JPG, up to {MAX_SIZE_MB} MB.
             </p>
             <SecondaryButton onClick={() => inputRef.current.click()}>
@@ -80,7 +76,7 @@ function LogoUpload({
       </div>
 
       {error && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>
       )}
 
       {/* The editor only makes sense with a logo (and the platform list loaded) */}
@@ -93,7 +89,7 @@ function LogoUpload({
           onChange={onPlacementChange}
         />
       )}
-    </section>
+    </CardShell>
   );
 }
 

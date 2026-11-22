@@ -9,6 +9,7 @@ import NamingSection from "./NamingSection";
 import SecondaryButton from "../SecondaryButton";
 import { analyzeProduct } from "../../utils/aiApi";
 import { EMPTY_AI, defaultNaming } from "../../utils/aiState";
+import CardShell from "../CardShell";
 
 // The AI section. It no longer owns the AI data: App does (the "ai" object).
 // This component shows it and asks App to change it.
@@ -51,13 +52,9 @@ function AiAssistant({ file, ai, setAi, platforms }) {
   const { analysis, productInfo } = ai;
 
   return (
-    <section className="mt-10">
-      <h2 className="mb-4 text-base font-semibold">
-        AI assistant <span className="text-[13px] font-normal text-stone-400">(optional)</span>
-      </h2>
-
-      <div className="rounded-2xl border-[1.5px] border-stone-200 bg-white p-4">
-        <p className="mb-4 text-sm text-stone-500">
+    <CardShell step="02" label="AI assistant" title="Let AI write the words" accent="sage">
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-stone-300">
+        <p className="mb-4 text-sm text-stone-300">
           Let AI describe what it sees in the photo. What you type below is used exactly as you
           write it and is never guessed. The photo and this text are sent to Google's Gemini API.
         </p>
@@ -74,7 +71,7 @@ function AiAssistant({ file, ai, setAi, platforms }) {
       </div>
 
       {error && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>
       )}
 
       {analysis && (
@@ -107,7 +104,7 @@ function AiAssistant({ file, ai, setAi, platforms }) {
           />
         </>
       )}
-    </section>
+    </CardShell>
   );
 }
 

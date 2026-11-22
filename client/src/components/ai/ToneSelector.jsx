@@ -11,7 +11,7 @@ const ALL_TONES = [
 function ToneSelector({ value, onChange, disabled, tones = ALL_TONES }) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
-      <span className="mr-1 text-[13px] text-stone-500">Tone</span>
+      <span className="mr-1 text-[13px] text-stone-300">Tone</span>
       {tones.map((tone) => (
         <button
           key={tone.id}
@@ -19,8 +19,8 @@ function ToneSelector({ value, onChange, disabled, tones = ALL_TONES }) {
           disabled={disabled}
           className={`cursor-pointer rounded-full border-[1.5px] px-3 py-1.5 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             value === tone.id
-              ? "border-stone-900 bg-stone-900 text-white"
-              : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+              ? "border-clay bg-clay/15 text-white"
+              : "border-white/10 bg-white/5 text-white hover:bg-white/10"
           }`}
           onClick={() => onChange(tone.id)}
         >

@@ -2,6 +2,7 @@ import { useState } from "react";
 import AssetCard from "./AssetCard";
 import SecondaryButton from "./SecondaryButton";
 import { downloadAllAsZip } from "../utils/downloadZip";
+import CardShell from "./CardShell";
 
 // The results section: a title, a Download All button, a note about the
 // AI text, and one card per asset.
@@ -29,9 +30,8 @@ function GeneratedAssets({ assets, zipName, contentExport }) {
   }
 
   return (
-    <section className="mt-10">
+    <CardShell step="05" label="Results" title="Your assets are ready" accent="cobalt">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-semibold">Generated Assets</h2>
         <SecondaryButton onClick={handleDownloadAll} disabled={isZipping}>
           {isZipping ? "Preparing ZIP..." : "Download All"}
         </SecondaryButton>
@@ -39,7 +39,7 @@ function GeneratedAssets({ assets, zipName, contentExport }) {
 
       {/* A note about the AI text. Shown only if the AI wrote something. */}
       {contentExport.generatedCount > 0 && (
-        <div className="mb-3 rounded-xl bg-stone-50 px-4 py-3 text-[13px] text-stone-600">
+        <div className="mb-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-[13px] text-stone-300">
           {contentExport.approvedCount > 0 ? (
             <p>
               Download All also includes <span className="font-semibold">approved-content.txt</span>{" "}
@@ -50,7 +50,7 @@ function GeneratedAssets({ assets, zipName, contentExport }) {
             <p>No AI text is approved, so the ZIP contains only the images.</p>
           )}
           {contentExport.leftOut.length > 0 && (
-            <p className="mt-1 text-amber-700">
+            <p className="mt-1 text-amber-300">
               Not approved, so left out: {contentExport.leftOut.join(", ")}.
             </p>
           )}
@@ -58,7 +58,7 @@ function GeneratedAssets({ assets, zipName, contentExport }) {
       )}
 
       {zipError && (
-        <p className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{zipError}</p>
+        <p className="mb-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{zipError}</p>
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -66,7 +66,7 @@ function GeneratedAssets({ assets, zipName, contentExport }) {
           <AssetCard key={asset.id} asset={asset} />
         ))}
       </div>
-    </section>
+    </CardShell>
   );
 }
 

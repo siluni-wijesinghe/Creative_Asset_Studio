@@ -52,9 +52,9 @@ function CaptionSection({ analysis, productInfo, items, setItems }) {
   }
 
   return (
-    <div className="mt-6 rounded-2xl border-[1.5px] border-stone-200 bg-white p-4">
-      <h3 className="mb-1 text-sm font-semibold">Social captions</h3>
-      <p className="mb-3 text-[13px] text-stone-500">
+    <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4 text-stone-300">
+      <h3 className="mb-1 text-sm font-semibold text-white">Social captions</h3>
+      <p className="mb-3 text-[13px] text-stone-300">
         Each platform gets its own caption. Review every text before you post it.
       </p>
 
@@ -67,8 +67,8 @@ function CaptionSection({ analysis, productInfo, items, setItems }) {
             disabled={busy !== ""}
             className={`cursor-pointer rounded-full border-[1.5px] px-3 py-1.5 text-[13px] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
               platform === p.id
-                ? "border-stone-900 bg-stone-900 text-white"
-                : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+                ? "border-clay bg-clay/15 text-white"
+                : "border-white/10 bg-white/5 text-white hover:bg-white/10"
             }`}
             onClick={() => {
               setPlatform(p.id);
@@ -86,10 +86,10 @@ function CaptionSection({ analysis, productInfo, items, setItems }) {
 
       {/* Hashtags are only offered for Instagram */}
       {platform === "instagram" && (
-        <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm text-stone-600">
+        <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm text-stone-300">
           <input
             type="checkbox"
-            className="size-4 accent-stone-900"
+            className="size-4 accent-ink"
             checked={includeHashtags}
             disabled={busy !== ""}
             onChange={(e) => setIncludeHashtags(e.target.checked)}
@@ -105,7 +105,7 @@ function CaptionSection({ analysis, productInfo, items, setItems }) {
       )}
 
       {error && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>
       )}
 
       {item && (

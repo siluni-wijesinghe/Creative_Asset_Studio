@@ -102,18 +102,18 @@ function LogoEditor({ productUrl, logoUrl, presets, placement, onChange }) {
   }
 
   return (
-    <div className="mt-3 rounded-2xl border-[1.5px] border-stone-200 bg-white p-4">
+    <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-white">
       {/* Choose which platform shape to preview */}
       <div className="mb-3.5 flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-[13px] text-stone-500">Preview shape</span>
+        <span className="mr-1 text-[13px] text-stone-300">Preview shape</span>
         {presets.map((p) => (
           <button
             key={p.id}
             type="button"
             className={`cursor-pointer rounded-full border-[1.5px] px-3 py-1.5 text-[13px] transition-colors ${
               p.id === shape.id
-                ? "border-stone-900 bg-stone-900 text-white"
-                : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+                ? "border-clay bg-clay/15 text-white"
+                : "border-white/10 bg-white/5 text-white hover:bg-white/10"
             }`}
             onClick={() => setShapeId(p.id)}
           >
@@ -125,7 +125,7 @@ function LogoEditor({ productUrl, logoUrl, presets, placement, onChange }) {
       {/* The frame has the same shape as the output image */}
       <div
         ref={frameRef}
-        className="relative mx-auto w-full max-w-[440px] rounded-lg bg-stone-100"
+        className="relative mx-auto w-full max-w-[440px] rounded-lg bg-white/5"
         style={{ aspectRatio: `${shape.width} / ${shape.height}` }}
       >
         <img
@@ -138,7 +138,7 @@ function LogoEditor({ productUrl, logoUrl, presets, placement, onChange }) {
         {/* The logo box. Its position and size are percentages of the frame,
             so they stay inline styles (they change while dragging). */}
         <div
-          className="absolute cursor-move touch-none select-none shadow-[0_0_0_1px_#fff,0_0_0_2px_#1c1917]"
+          className="absolute cursor-move touch-none select-none shadow-[0_0_0_1px_#fff,0_0_0_2px_##0a0a0b]"
           style={{
             left: `${shown.x * 100}%`,
             top: `${shown.y * 100}%`,
@@ -161,7 +161,7 @@ function LogoEditor({ productUrl, logoUrl, presets, placement, onChange }) {
           {Object.keys(HANDLE_CLASSES).map((corner) => (
             <div
               key={corner}
-              className={`absolute size-3 touch-none rounded-[3px] border-2 border-stone-900 bg-white ${HANDLE_CLASSES[corner]}`}
+              className={`absolute size-3 touch-none rounded-[3px] border-2 border-white bg-clay ${HANDLE_CLASSES[corner]}`}
               onPointerDown={(e) => startResize(e, corner)}
             />
           ))}
@@ -169,7 +169,7 @@ function LogoEditor({ productUrl, logoUrl, presets, placement, onChange }) {
       </div>
 
       <div className="mt-3.5 flex items-center justify-between gap-4">
-        <p className="flex-1 text-sm text-stone-500">
+        <p className="flex-1 text-sm text-stone-300">
           Drag the logo to move it, or a corner to resize. Every platform uses the same placement.
         </p>
         <SecondaryButton onClick={() => onChange(DEFAULT_LOGO_PLACEMENT)}>Reset</SecondaryButton>

@@ -3,9 +3,9 @@ import SecondaryButton from "../SecondaryButton";
 
 const STATUS_LABELS = { draft: "Draft", edited: "Edited", approved: "Approved" };
 const STATUS_STYLES = {
-  draft: "bg-stone-100 text-stone-600",
-  edited: "bg-amber-50 text-amber-800",
-  approved: "bg-emerald-50 text-emerald-800",
+  draft: "bg-white/10 text-stone-300",
+  edited: "bg-amber-500/10 text-amber-300",
+  approved: "bg-clay/15 text-white",
 };
 
 // One piece of AI-written text with Edit, Regenerate, Copy and Approve.
@@ -41,9 +41,9 @@ function ContentCard({ title, item, onChange, onRegenerate, isBusy, disabled, ro
   const tooLong = maxChars && item.text.length > maxChars;
 
   return (
-    <div className="rounded-xl border-[1.5px] border-stone-200 bg-stone-50 p-3.5">
+    <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 text-stone-300">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-[13px] font-semibold text-stone-700">{title}</p>
+        <p className="text-[13px] font-semibold text-white">{title}</p>
         <span className={`rounded-full px-2.5 py-0.5 text-xs ${STATUS_STYLES[item.status]}`}>
           {STATUS_LABELS[item.status]}
         </span>
@@ -51,7 +51,7 @@ function ContentCard({ title, item, onChange, onRegenerate, isBusy, disabled, ro
 
       {isEditing ? (
         <textarea
-          className="w-full rounded-[10px] border-[1.5px] border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-900"
+          className="w-full rounded-[10px] border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-clay"
           rows={rows}
           value={item.text}
           onChange={handleEdit}
@@ -61,14 +61,14 @@ function ContentCard({ title, item, onChange, onRegenerate, isBusy, disabled, ro
       )}
 
       {maxChars && (
-        <p className={`mt-1.5 text-xs ${tooLong ? "text-amber-700" : "text-stone-400"}`}>
+        <p className={`mt-1.5 text-xs ${tooLong ? "text-amber-300" : "text-stone-400"}`}>
           {item.text.length} / {maxChars} characters
           {tooLong && " (over our preset for this platform)"}
         </p>
       )}
 
       {item.warnings.length > 0 && (
-        <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <div className="mt-2 rounded-lg border border-amber-300/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
           <p className="mb-1 font-semibold">Check before approving</p>
           <ul className="list-disc pl-4">
             {item.warnings.map((warning) => (
@@ -104,8 +104,8 @@ function ContentCard({ title, item, onChange, onRegenerate, isBusy, disabled, ro
           type="button"
           className={`cursor-pointer rounded-[10px] px-3 py-1.5 text-[13px] font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
             isApproved
-              ? "bg-emerald-600 hover:enabled:bg-emerald-700"
-              : "bg-stone-900 hover:enabled:bg-stone-700"
+              ? "bg-clay text-white"
+              : "bg-clay text-white"
           }`}
           onClick={handleApprove}
           disabled={disabled || isEditing}

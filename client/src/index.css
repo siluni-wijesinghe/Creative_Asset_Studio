@@ -1,7 +1,73 @@
 @import "tailwindcss";
 
-/* Page background and default text color */
+/* Our design tokens. Tailwind turns each one into classes:
+   --color-ink gives bg-ink, text-ink, border-ink, ...
+   --font-display gives font-display */
+@theme {
+  --color-ink: #0a0a0b;
+  --color-ink-soft: #2b2b2f;
+  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Page background (also shows when you scroll past the edges) and default text color */
 body {
-  background-color: #fafaf9;
+  background-color: #0a0a0b;
   color: #1c1917;
+}
+
+/* A fine, even, paper-like grain over an element. The element needs to be
+   "relative" (the grain is positioned inside it) and never blocks clicks. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------
+   Hero animations. Every movement is tiny and slow on purpose.
+---------------------------------------------------------------- */
+/* Sparkles fade softly */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.95; }
+}
+
+.hero-mock-svg { width: 100%; height: auto; display: block; }
+
+.mock-enter,
+.mock-float {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mock-enter {
+  animation: mock-drop 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.mock-float {
+  animation: mock-float 7s ease-in-out infinite;
+}
+
+@keyframes mock-drop {
+  from { opacity: 0; transform: translateY(-140px) rotate(-8deg); }
+}
+
+@keyframes mock-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@media (max-width: 640px) {
+  .mock-hide-mobile { display: none; }
+  .hero-mock-svg { width: 170%; max-width: none; margin-left: -35%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mock-enter, .mock-float { animation: none; }
 }

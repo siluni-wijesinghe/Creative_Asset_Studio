@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import CardShell from "./CardShell";
 
 // Settings for what we accept. Easy to change later.
 const ALLOWED_TYPES = ["image/jpeg", "image/png"];
@@ -46,11 +47,16 @@ function UploadZone({ file, previewUrl, onFileSelected }) {
   // The look of the box changes while a file is being dragged over it.
   // We build the class list as text and pick one of two sets.
   const zoneColors = isDragging
-    ? "border-stone-900 bg-stone-100"
-    : "border-stone-300 bg-white hover:border-stone-400";
+    ? "border-white/20 bg-white/10"
+    : "border-white/20 bg-white/5 hover:bg-white/10";
 
   return (
-    <div>
+    <CardShell
+      step="01"
+      label="Upload"
+      title="Drop in your product photo"
+      accent="cobalt"
+    >
       <div
         className={`cursor-pointer rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${zoneColors}`}
         onClick={() => inputRef.current.click()}
@@ -65,15 +71,15 @@ function UploadZone({ file, previewUrl, onFileSelected }) {
               src={previewUrl}
               alt="Uploaded product"
             />
-            <p className="mb-1 break-all font-semibold">{file.name}</p>
-            <p className="text-sm text-stone-500">
+            <p className="mb-1 break-all font-semibold text-white">{file.name}</p>
+            <p className="text-sm text-stone-300">
               {formatSize(file.size)} · Click or drop to replace
             </p>
           </>
         ) : (
           <>
-            <p className="mb-2 text-lg font-semibold">Drop your product image here</p>
-            <p className="text-sm text-stone-500">
+            <p className="mb-2 text-lg font-semibold text-white">Drop your product image here</p>
+            <p className="text-sm text-stone-300">
               or click to browse · JPG or PNG, up to {MAX_SIZE_MB} MB
             </p>
           </>
@@ -89,9 +95,9 @@ function UploadZone({ file, previewUrl, onFileSelected }) {
       </div>
 
       {error && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>
       )}
-    </div>
+    </CardShell>
   );
 }
 

@@ -44,9 +44,9 @@ function SeoSection({ analysis, productInfo, items, setItems }) {
   }
 
   return (
-    <div className="mt-6 rounded-2xl border-[1.5px] border-stone-200 bg-white p-4">
-      <h3 className="mb-1 text-sm font-semibold">SEO metadata</h3>
-      <p className="mb-3 text-[13px] text-stone-500">
+    <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4 text-stone-300">
+      <h3 className="mb-1 text-sm font-semibold text-white">SEO metadata</h3>
+      <p className="mb-3 text-[13px] text-stone-300">
         For a product page or listing. Written only from the analysis and your notes. Review every
         text before you use it.
       </p>
@@ -56,7 +56,7 @@ function SeoSection({ analysis, productInfo, items, setItems }) {
       </SecondaryButton>
 
       {error && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+        <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>
       )}
 
       {items && (

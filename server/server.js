@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import { platformPresets } from "./config/platformPresets.js";
 import { generatedDir } from "./config/paths.js";
+import { checkConnection } from "./db/pool.js";
 import assetRoutes from "./routes/assetRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import namingRoutes from "./routes/namingRoutes.js";
@@ -18,6 +19,21 @@ app.use("/generated", express.static(generatedDir));
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "Creative Asset Studio server is running" });
+});
+
+app.get("/api/db-health", async (req, res) => {
+  try {
+    await checkConnection();
+    res.json({ ok: true, database: "connected" });
+  } catch (error) {
+    const errorDetails = error instanceof Error ? error.stack || error.message : String(error);
+    const sanitizedDetails = errorDetails.replace(
+      /(postgres(?:ql)?:\/\/[^:/@\s]+):[^@\s]*@/gi,
+      "$1:[REDACTED]@",
+    );
+    console.error("Database health check failed:", sanitizedDetails);
+    res.status(500).json({ ok: false, error: "Database not reachable" });
+  }
 });
 
 app.get("/api/presets", (req, res) => {

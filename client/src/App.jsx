@@ -7,6 +7,8 @@ import AiAssistant from "./components/ai/AiAssistant";
 import { DEFAULT_LOGO_PLACEMENT } from "./utils/logoPlacement";
 import { EMPTY_AI } from "./utils/aiState";
 import { buildContentExport } from "./utils/buildContentFile";
+import Hero from "./components/Hero";
+import HeroMockups from "./components/HeroMockups";
 
 const API_URL = "http://localhost:5000";
 
@@ -164,13 +166,20 @@ function App() {
     [ai, assets]
   );
 
-  return (
-    <main className="mx-auto max-w-[640px] px-6 py-16">
-      <header>
-        <h1 className="mb-2 text-3xl font-bold tracking-tight">Creative Asset Studio</h1>
-        <p className="mb-10 text-stone-500">Turn one product image into platform-ready assets.</p>
-      </header>
+    return (
+        <div className="grain relative overflow-hidden bg-ink pb-10">
+      <Hero />
 
+      <div className="mx-auto -mt-6 w-full max-w-[1200px] px-4 pb-12 sm:-mt-12 sm:px-8">
+        <div className="mx-auto w-full sm:w-[95%]">
+          <HeroMockups />
+        </div>
+      </div>
+      
+      <main
+        id="studio"
+        className="relative z-10 mx-auto -mt-8 max-w-[700px] scroll-mt-4 px-4 pb-16 sm:px-0"
+      >
       <UploadZone
         key={resetCount}
         file={file}
@@ -198,20 +207,20 @@ function App() {
       )}
 
       {presetsError && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{presetsError}</p>
+        <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{presetsError}</p>
       )}
 
       {file && (
         <div className="mt-8">
           <button
-            className="w-full cursor-pointer rounded-xl bg-stone-900 py-4 text-base font-semibold text-white transition-colors hover:enabled:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-35"
+            className="w-full cursor-pointer rounded-xl bg-clay text-base font-semibold text-white transition-colors hover:enabled:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-35"
             onClick={handleGenerate}
             disabled={!canGenerate}
           >
             {isGenerating ? "Generating..." : "Generate Assets"}
           </button>
           {selectedIds.length === 0 && (
-            <p className="mt-2.5 text-center text-[13px] text-stone-400">
+            <p className="mt-2.5 text-center text-[13px] text-stone-300">
               Select at least one platform to continue.
             </p>
           )}
@@ -219,7 +228,7 @@ function App() {
       )}
 
       {generateError && (
-        <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{generateError}</p>
+        <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{generateError}</p>
       )}
 
       {assets.length > 0 && (
@@ -228,7 +237,7 @@ function App() {
 
       {file && (
         <button
-          className="mx-auto mt-10 block cursor-pointer rounded-lg px-4 py-2 text-sm text-stone-500 transition-colors hover:enabled:bg-stone-100 hover:enabled:text-stone-900 disabled:cursor-not-allowed disabled:opacity-40"
+          className="mx-auto mt-10 block cursor-pointer rounded-lg px-4 py-2 text-sm text-stone-300 transition-colors hover:enabled:bg-white/10 hover:enabled:text-white disabled:cursor-not-allowed disabled:opacity-40"
           onClick={handleStartOver}
           disabled={isGenerating}
         >
@@ -237,7 +246,8 @@ function App() {
       )}
 
       <p className="mt-12 text-center text-xs text-stone-400">{serverStatus}</p>
-    </main>
+      </main>
+    </div>
   );
 }
 
