@@ -1,0 +1,14 @@
+### List projects
+curl http://localhost:5000/api/projects
+
+### Create a project
+curl -X POST http://localhost:5000/api/projects -H "Content-Type: application/json" -d "{\"name\":\"My project\"}"
+
+### Get a project
+curl http://localhost:5000/api/projects/PROJECT_ID
+
+### Rename a project
+curl -X PATCH http://localhost:5000/api/projects/PROJECT_ID -H "Content-Type: application/json" -d "{\"name\":\"Renamed project\"}"
+
+### Delete a project
+curl -X DELETE http://localhost:5000/api/projects/PROJECT_ID

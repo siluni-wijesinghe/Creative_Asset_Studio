@@ -5,4 +5,5 @@ dist/
 # Temporary and generated images
 server/uploads/*
 server/generated/*
+server/storage/
 test-images/
