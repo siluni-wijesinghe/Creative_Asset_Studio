@@ -9,6 +9,7 @@ import { EMPTY_AI } from "./utils/aiState";
 import { buildContentExport } from "./utils/buildContentFile";
 import Hero from "./components/Hero";
 import HeroMockups from "./components/HeroMockups";
+import useProjectAutosave from "./hooks/useProjectAutosave";
 
 const API_URL = "http://localhost:5000";
 
@@ -32,6 +33,7 @@ function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState("");
   const [resetCount, setResetCount] = useState(0);
+  const { saveStatus } = useProjectAutosave({ file, ai, resetCount });
 
   useEffect(() => {
     fetch(`${API_URL}/api/health`)
@@ -180,6 +182,20 @@ function App() {
         id="studio"
         className="relative z-10 mx-auto -mt-8 max-w-[700px] scroll-mt-4 px-4 pb-16 sm:px-0"
       >
+      {file && saveStatus !== "idle" && (
+        <p
+          aria-live="polite"
+          className={`mb-2 text-right font-mono text-[11px] uppercase ${
+            saveStatus === "error" ? "text-red-300" : "text-stone-400"
+          }`}
+        >
+          {saveStatus === "saving"
+            ? "Saving..."
+            : saveStatus === "saved"
+              ? "Saved"
+              : "Couldn't save. Retrying"}
+        </p>
+      )}
       <UploadZone
         key={resetCount}
         file={file}

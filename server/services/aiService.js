@@ -91,6 +91,15 @@ function translateGeminiError(error) {
   return new AiError("AI_UNAVAILABLE", "Could not reach the AI service. Please try again.", 502);
 }
 
+function isUnavailableError(error) {
+  return (
+    error?.status === 503 ||
+    error?.status === "UNAVAILABLE" ||
+    error?.code === "UNAVAILABLE" ||
+    error?.message?.includes("UNAVAILABLE")
+  );
+}
+
 // Shrinks the photo and converts it to a JPEG, using Sharp (no AI involved).
 // This also proves the file is a real image.
 async function prepareImage(buffer) {
@@ -118,31 +127,50 @@ async function callGemini({ contents, schema, systemInstruction }) {
   // Zod schema -> JSON Schema (we drop the "$schema" label, the API doesn't need it)
   const { $schema, ...jsonSchema } = z.toJSONSchema(schema);
 
-  // If Gemini says it is busy (503), wait a moment and try again, up to 2 more times
+  // If Gemini says it is busy, wait a moment and try again, up to 2 more times
   const waits = [1500, 3000];
-  let response;
+  const generateContent = (model) =>
+    withTimeout(
+      ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseJsonSchema: jsonSchema,
+        },
+      }),
+      aiConfig.timeoutMs
+    );
 
-  for (let attempt = 0; ; attempt++) {
-    try {
-      response = await withTimeout(
-        ai.models.generateContent({
-          model: aiConfig.model,
-          contents,
-          config: {
-            systemInstruction,
-            responseMimeType: "application/json",
-            responseJsonSchema: jsonSchema,
-          },
-        }),
-        aiConfig.timeoutMs
-      );
-      break; // it worked
-    } catch (error) {
-      if (error?.status === 503 && attempt < waits.length) {
-        console.warn(`Gemini is busy (503). Trying again in ${waits[attempt]} ms...`);
-        await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
-        continue;
+  let response;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await generateContent(aiConfig.model);
+        break;
+      } catch (error) {
+        if (isUnavailableError(error) && attempt < waits.length) {
+          console.warn(`Gemini is busy (503). Trying again in ${waits[attempt]} ms...`);
+          await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+          continue;
+        }
+        throw error;
       }
+    }
+  } catch (error) {
+    if (
+      isUnavailableError(error) &&
+      aiConfig.fallbackModel &&
+      aiConfig.fallbackModel !== aiConfig.model
+    ) {
+      console.warn("Switching to fallback model");
+      try {
+        response = await generateContent(aiConfig.fallbackModel);
+      } catch (fallbackError) {
+        throw translateGeminiError(fallbackError);
+      }
+    } else {
       throw translateGeminiError(error);
     }
   }

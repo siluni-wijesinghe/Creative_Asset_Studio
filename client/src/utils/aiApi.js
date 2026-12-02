@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:5000";
+export const API_URL = "http://localhost:5000";
 
 // Sends JSON to the server. Returns the answer, or throws an Error
 // with a message that is safe to show.
