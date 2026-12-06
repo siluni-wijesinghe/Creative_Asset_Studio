@@ -37,7 +37,30 @@ async function fetchJson(url, options, timeoutMs) {
 }
 
 function throwAiResponseError(response, data, fallbackMessage) {
-  const message = typeof data.error === "string" && data.error
+  if (response.status === 429 || data?.code === "quota_exceeded") {
+    const retryAfterSeconds = data?.retryAfterSeconds;
+    let retryEstimate = "";
+    if (
+      typeof retryAfterSeconds === "number" &&
+      Number.isFinite(retryAfterSeconds) &&
+      retryAfterSeconds >= 0
+    ) {
+      if (retryAfterSeconds >= 3600) {
+        const hours = Math.round(retryAfterSeconds / 3600);
+        retryEstimate = ` (about ${hours} ${hours === 1 ? "hour" : "hours"})`;
+      } else {
+        const minutes = retryAfterSeconds === 0
+          ? 0
+          : Math.max(1, Math.round(retryAfterSeconds / 60));
+        retryEstimate = ` (about ${minutes} ${minutes === 1 ? "minute" : "minutes"})`;
+      }
+    }
+    throw new Error(
+      `The AI daily limit has been reached. Try again later.${retryEstimate}`,
+    );
+  }
+
+  const message = typeof data?.error === "string" && data.error
     ? data.error
     : fallbackMessage;
   if (

@@ -35,10 +35,11 @@ const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
 const GEMINI_MIN_ATTEMPT_MS = 10_000;
 
 export class AiError extends Error {
-  constructor(code, message, status = 500) {
+  constructor(code, message, status = 500, details = {}) {
     super(message);
     this.code = code;
     this.status = status;
+    Object.assign(this, details);
   }
 }
 
@@ -54,18 +55,98 @@ function getClient() {
 
 // Turns any Gemini failure into a friendly AiError.
 // The real details go to the server log only, never to the browser.
+function parseRetryDelaySeconds(delay) {
+  if (typeof delay === "number" && Number.isFinite(delay) && delay >= 0) {
+    return Math.ceil(delay);
+  }
+  if (typeof delay === "string") {
+    const match = delay.trim().match(/^(\d+(?:\.\d+)?)s$/i);
+    return match ? Math.ceil(Number(match[1])) : null;
+  }
+  if (delay && typeof delay === "object") {
+    const seconds = Number(delay.seconds);
+    const nanos = Number(delay.nanos || 0);
+    if (Number.isFinite(seconds) && Number.isFinite(nanos) && seconds >= 0 && nanos >= 0) {
+      return Math.ceil(seconds + nanos / 1_000_000_000);
+    }
+  }
+  return null;
+}
+
+function findRetryDelaySeconds(value, visited = new Set()) {
+  if (!value || typeof value !== "object" || visited.has(value)) {
+    return null;
+  }
+  visited.add(value);
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const result = findRetryDelaySeconds(entry, visited);
+      if (result !== null) return result;
+    }
+    return null;
+  }
+
+  if (Object.prototype.hasOwnProperty.call(value, "retryDelay")) {
+    const result = parseRetryDelaySeconds(value.retryDelay);
+    if (result !== null) return result;
+  }
+  for (const entry of Object.values(value)) {
+    const result = findRetryDelaySeconds(entry, visited);
+    if (result !== null) return result;
+  }
+  return null;
+}
+
+function retryAfterSeconds(error) {
+  const detailSources = [
+    error?.details,
+    error?.error?.details,
+    error?.response?.data?.error?.details,
+    error?.response?.data?.details,
+  ];
+  for (const details of detailSources) {
+    const result = findRetryDelaySeconds(details);
+    if (result !== null) return result;
+  }
+  return null;
+}
+
+function isQuotaExceededError(error) {
+  const candidates = [
+    error,
+    error?.error,
+    error?.response,
+    error?.response?.data,
+    error?.response?.data?.error,
+  ];
+  return candidates.some((candidate) =>
+    candidate &&
+    (
+      candidate.status === 429 ||
+      candidate.status === "429" ||
+      candidate.code === 429 ||
+      candidate.code === "429" ||
+      candidate.status === "RESOURCE_EXHAUSTED" ||
+      candidate.code === "RESOURCE_EXHAUSTED" ||
+      (typeof candidate.message === "string" &&
+        candidate.message.includes("RESOURCE_EXHAUSTED"))
+    )
+  );
+}
+
+function quotaExceededError(error) {
+  return new AiError("quota_exceeded", "AI quota reached", 429, {
+    retryAfterSeconds: retryAfterSeconds(error),
+  });
+}
+
 function translateGeminiError(error) {
   if (error instanceof AiError) return error;
+  if (isQuotaExceededError(error)) return quotaExceededError(error);
   console.error("Gemini error:", error?.status, error?.message);
 
   const status = error?.status;
-  if (status === 429) {
-    return new AiError(
-      "RATE_LIMIT",
-      "The AI service is busy or its usage limit was reached. Please wait a moment and try again.",
-      429
-    );
-  }
   if (status === 503) {
     return geminiBusyError();
   }
@@ -148,6 +229,33 @@ async function callGemini({ contents, schema, systemInstruction }) {
       response = await generateContent(aiConfig.model, timeoutMs);
       break;
     } catch (error) {
+      if (isQuotaExceededError(error)) {
+        if (
+          !aiConfig.fallbackModel ||
+          aiConfig.fallbackModel === aiConfig.model
+        ) {
+          throw quotaExceededError(error);
+        }
+
+        const remainingMs = GEMINI_TOTAL_BUDGET_MS - (performance.now() - startedAt);
+        if (remainingMs < GEMINI_MIN_ATTEMPT_MS) {
+          throw quotaExceededError(error);
+        }
+        console.warn("Primary model quota exhausted, switching to fallback model");
+        const fallbackTimeoutMs = Math.min(
+          GEMINI_REQUEST_TIMEOUT_MS,
+          Math.floor(remainingMs),
+        );
+        try {
+          response = await generateContent(aiConfig.fallbackModel, fallbackTimeoutMs);
+        } catch (fallbackError) {
+          throw isQuotaExceededError(fallbackError)
+            ? quotaExceededError(fallbackError)
+            : translateGeminiError(fallbackError);
+        }
+        break;
+      }
+
       if (!isUnavailableError(error)) {
         throw translateGeminiError(error);
       }

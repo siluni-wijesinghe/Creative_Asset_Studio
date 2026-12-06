@@ -18,7 +18,11 @@ import {
 // Anything else goes to the general error handler.
 function handleError(error, res, next) {
   if (error instanceof AiError) {
-    return res.status(error.status).json({ error: error.message, code: error.code });
+    const response = { error: error.message, code: error.code };
+    if (error.code === "quota_exceeded") {
+      response.retryAfterSeconds = error.retryAfterSeconds ?? null;
+    }
+    return res.status(error.status).json(response);
   }
   next(error);
 }
