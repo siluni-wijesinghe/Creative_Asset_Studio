@@ -30,6 +30,10 @@ import { seoSystemInstruction, buildSeoPrompt } from "../prompts/seoPrompts.js";
 import { safeFilename } from "./filenameService.js";
 
 // A problem we understand. The message is safe to show to the user.
+const GEMINI_TOTAL_BUDGET_MS = 45_000;
+const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
+const GEMINI_MIN_ATTEMPT_MS = 10_000;
+
 export class AiError extends Error {
   constructor(code, message, status = 500) {
     super(message);
@@ -48,18 +52,6 @@ function getClient() {
   return client;
 }
 
-// Gives up if the promise takes longer than "ms" milliseconds
-function withTimeout(promise, ms) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(
-      () => reject(new AiError("TIMEOUT", "The AI took too long to respond. Please try again.", 504)),
-      ms
-    );
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
 // Turns any Gemini failure into a friendly AiError.
 // The real details go to the server log only, never to the browser.
 function translateGeminiError(error) {
@@ -74,12 +66,8 @@ function translateGeminiError(error) {
       429
     );
   }
-    if (status === 503) {
-    return new AiError(
-      "AI_BUSY",
-      "The AI service is very busy right now. Please try again in a minute.",
-      503
-    );
+  if (status === 503) {
+    return geminiBusyError();
   }
 
   if (status === 400 || status === 401 || status === 403 || status === 404) {
@@ -122,6 +110,7 @@ async function prepareImage(buffer) {
 
 // One call to Gemini that must answer in the given shape (returns the raw text)
 async function callGemini({ contents, schema, systemInstruction }) {
+  const startedAt = performance.now();
   const ai = getClient();
 
   // Zod schema -> JSON Schema (we drop the "$schema" label, the API doesn't need it)
@@ -129,49 +118,71 @@ async function callGemini({ contents, schema, systemInstruction }) {
 
   // If Gemini says it is busy, wait a moment and try again, up to 2 more times
   const waits = [1500, 3000];
-  const generateContent = (model) =>
-    withTimeout(
-      ai.models.generateContent({
-        model,
-        contents,
-        config: {
-          systemInstruction,
-          responseMimeType: "application/json",
-          responseJsonSchema: jsonSchema,
-        },
-      }),
-      aiConfig.timeoutMs
-    );
+  const ensureAttemptBudget = (waitMs = 0) => {
+    const elapsedMs = performance.now() - startedAt;
+    const remainingMs = GEMINI_TOTAL_BUDGET_MS - elapsedMs;
+    if (waitMs + GEMINI_MIN_ATTEMPT_MS > remainingMs) {
+      console.warn(`Gemini remained busy after ${Math.round(elapsedMs)} ms; stopping.`);
+      throw geminiBusyError();
+    }
+    return remainingMs;
+  };
+  const generateContent = (model, timeoutMs) =>
+    ai.models.generateContent({
+      model,
+      contents,
+      config: {
+        systemInstruction,
+        responseMimeType: "application/json",
+        responseJsonSchema: jsonSchema,
+        httpOptions: { timeout: timeoutMs },
+      },
+    });
 
   let response;
-  try {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        response = await generateContent(aiConfig.model);
-        break;
-      } catch (error) {
-        if (isUnavailableError(error) && attempt < waits.length) {
-          console.warn(`Gemini is busy (503). Trying again in ${waits[attempt]} ms...`);
-          await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
-          continue;
-        }
-        throw error;
+  let primaryBusyError;
+  for (let attempt = 0; attempt <= waits.length; attempt++) {
+    const remainingMs = ensureAttemptBudget();
+    const timeoutMs = Math.min(GEMINI_REQUEST_TIMEOUT_MS, Math.floor(remainingMs));
+    try {
+      response = await generateContent(aiConfig.model, timeoutMs);
+      break;
+    } catch (error) {
+      if (!isUnavailableError(error)) {
+        throw translateGeminiError(error);
       }
+
+      if (attempt < waits.length) {
+        const waitMs = waits[attempt];
+        ensureAttemptBudget(waitMs);
+        console.warn(`Gemini is busy (503). Trying again in ${waitMs} ms...`);
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+        continue;
+      }
+      primaryBusyError = error;
     }
-  } catch (error) {
+  }
+
+  if (!response) {
     if (
-      isUnavailableError(error) &&
-      aiConfig.fallbackModel &&
-      aiConfig.fallbackModel !== aiConfig.model
+      !primaryBusyError ||
+      !aiConfig.fallbackModel ||
+      aiConfig.fallbackModel === aiConfig.model
     ) {
-      console.warn("Switching to fallback model");
-      try {
-        response = await generateContent(aiConfig.fallbackModel);
-      } catch (fallbackError) {
-        throw translateGeminiError(fallbackError);
-      }
-    } else {
-      throw translateGeminiError(error);
+      const elapsedMs = performance.now() - startedAt;
+      console.warn(`Gemini remained busy after ${Math.round(elapsedMs)} ms; stopping.`);
+      throw translateGeminiError(primaryBusyError);
+    }
+
+    const remainingMs = ensureAttemptBudget();
+    const timeoutMs = Math.min(GEMINI_REQUEST_TIMEOUT_MS, Math.floor(remainingMs));
+    console.warn("Switching to fallback model");
+    try {
+      response = await generateContent(aiConfig.fallbackModel, timeoutMs);
+    } catch (fallbackError) {
+      const elapsedMs = performance.now() - startedAt;
+      console.warn(`Gemini fallback request failed after ${Math.round(elapsedMs)} ms.`);
+      throw translateGeminiError(fallbackError);
     }
   }
 
@@ -179,6 +190,14 @@ async function callGemini({ contents, schema, systemInstruction }) {
     throw new AiError("BLOCKED", "The AI couldn't process this image. Try a different photo.", 422);
   }
   return response.text;
+}
+
+function geminiBusyError() {
+  return new AiError(
+    "AI_BUSY",
+    "The AI service is very busy right now. Please try again in a minute.",
+    503
+  );
 }
 
 // Calls Gemini, parses the JSON and checks it against the schema.

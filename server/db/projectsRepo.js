@@ -1,10 +1,60 @@
 import { pool } from "./pool.js";
 import { buildAiState, flattenAiState } from "./aiStateMapper.js";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const projectsStorageDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "storage",
+  "projects",
+);
 
 function isUuid(id) {
   return typeof id === "string" && uuidPattern.test(id);
+}
+
+function pathIsInside(parent, candidate) {
+  const relativePath = path.relative(parent, candidate);
+  return (
+    relativePath !== "" &&
+    relativePath !== ".." &&
+    !relativePath.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relativePath)
+  );
+}
+
+async function deleteProjectThumbnails(projectId) {
+  const projectDir = path.resolve(projectsStorageDir, projectId);
+  if (!pathIsInside(projectsStorageDir, projectDir)) {
+    throw new Error("Resolved project storage path is outside the projects storage directory");
+  }
+
+  let entries;
+  try {
+    entries = await fs.readdir(projectDir, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      return;
+    }
+    throw error;
+  }
+
+  for (const entry of entries) {
+    if (!entry.isFile() || !/^thumb-.*\.jpg$/.test(entry.name)) {
+      continue;
+    }
+    const thumbnailPath = path.resolve(projectDir, entry.name);
+    if (
+      !pathIsInside(projectsStorageDir, thumbnailPath) ||
+      !pathIsInside(projectDir, thumbnailPath)
+    ) {
+      throw new Error("Resolved thumbnail path is outside the project storage directory");
+    }
+    await fs.rm(thumbnailPath, { force: true });
+  }
 }
 
 export async function listProjects() {
@@ -14,6 +64,18 @@ export async function listProjects() {
       projects.name,
       projects.created_at,
       projects.updated_at,
+      EXISTS (
+        SELECT 1
+        FROM source_images
+        WHERE source_images.project_id = projects.id
+      ) AS has_source_image,
+      (
+        SELECT source_images.original_name
+        FROM source_images
+        WHERE source_images.project_id = projects.id
+        ORDER BY source_images.created_at ASC, source_images.id ASC
+        LIMIT 1
+      ) AS source_name,
       (
         SELECT COUNT(*)::int
         FROM content_items
@@ -311,6 +373,7 @@ export async function setSourceImage(
   }
 
   const client = await pool.connect();
+  let oldStoredPath;
   try {
     await client.query("BEGIN");
     const { rows: projectRows } = await client.query(
@@ -335,7 +398,7 @@ export async function setSourceImage(
       [projectId, originalName, mimeType, sizeBytes, width, height, storedPath],
     );
     await client.query("COMMIT");
-    return oldImages[0]?.stored_path ?? null;
+    oldStoredPath = oldImages[0]?.stored_path ?? null;
   } catch (error) {
     try {
       await client.query("ROLLBACK");
@@ -346,6 +409,8 @@ export async function setSourceImage(
   } finally {
     client.release();
   }
+  await deleteProjectThumbnails(projectId);
+  return oldStoredPath;
 }
 
 export async function getSourceImage(projectId) {

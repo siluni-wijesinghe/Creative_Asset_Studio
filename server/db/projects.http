@@ -21,3 +21,9 @@ curl -X POST http://localhost:5000/api/projects/PROJECT_ID/source-image -F "imag
 
 ### Download a project source image
 curl http://localhost:5000/api/projects/PROJECT_ID/source-image -o source-image.jpg
+
+### Download a 160px-wide project source thumbnail
+curl http://localhost:5000/api/projects/PROJECT_ID/source-image?w=160 -o thumbnail-160.jpg
+
+### Download a 320px-wide project source thumbnail
+curl http://localhost:5000/api/projects/PROJECT_ID/source-image?w=320 -o thumbnail-320.jpg

@@ -311,25 +311,86 @@ router.post("/:id/source-image", sourceImageUpload.single("image"), async (req, 
 
 router.get("/:id/source-image", async (req, res) => {
   try {
+    const widthValue = req.query.w;
+    if (
+      widthValue !== undefined &&
+      widthValue !== "160" &&
+      widthValue !== "320"
+    ) {
+      return res.status(400).json({ error: "Unsupported width" });
+    }
+
     const sourceImage = await getSourceImage(req.params.id);
     if (!sourceImage) {
       return res.status(404).json({ error: "Source image not found" });
     }
 
     const imagePath = resolveStoredImagePath(req.params.id, sourceImage.stored_path);
-    const imageStream = createReadStream(imagePath);
-    imageStream.on("error", (error) => {
-      logError("Failed to stream project source image", error);
-      if (!res.headersSent) {
-        res.status(error.code === "ENOENT" ? 404 : 500).json({
-          error: error.code === "ENOENT" ? "Source image not found" : "Something went wrong",
-        });
-      } else {
-        res.destroy();
+    if (widthValue === undefined) {
+      const imageStream = createReadStream(imagePath);
+      imageStream.on("error", (error) => {
+        logError("Failed to stream project source image", error);
+        if (!res.headersSent) {
+          res.status(error.code === "ENOENT" ? 404 : 500).json({
+            error: error.code === "ENOENT" ? "Source image not found" : "Something went wrong",
+          });
+        } else {
+          res.destroy();
+        }
+      });
+      res.setHeader("Content-Type", sourceImage.mime_type);
+      imageStream.pipe(res);
+      return;
+    }
+
+    const width = Number(widthValue);
+    const projectDir = projectStoragePath(req.params.id);
+    const thumbnailPath = path.resolve(projectDir, `thumb-${width}.jpg`);
+    if (
+      !pathIsInside(projectsStorageDir, thumbnailPath) ||
+      !pathIsInside(projectDir, thumbnailPath)
+    ) {
+      throw new Error("Resolved thumbnail path is outside the project storage directory");
+    }
+
+    const sourceStats = await fs.stat(imagePath).catch((error) => {
+      if (error.code === "ENOENT") {
+        return null;
+      }
+      throw error;
+    });
+    if (!sourceStats) {
+      return res.status(404).json({ error: "Source image not found" });
+    }
+
+    const thumbnailStats = await fs.stat(thumbnailPath).catch((error) => {
+      if (error.code === "ENOENT") {
+        return null;
+      }
+      throw error;
+    });
+    if (!thumbnailStats || thumbnailStats.mtimeMs <= sourceStats.mtimeMs) {
+      await sharp(imagePath)
+        .rotate()
+        .resize({ width, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 80 })
+        .toFile(thumbnailPath);
+    }
+
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "private, no-cache");
+    res.sendFile(thumbnailPath, (error) => {
+      if (error) {
+        logError("Failed to send project source thumbnail", error);
+        if (!res.headersSent) {
+          res.status(error.code === "ENOENT" ? 404 : 500).json({
+            error: error.code === "ENOENT" ? "Source image not found" : "Something went wrong",
+          });
+        } else {
+          res.destroy();
+        }
       }
     });
-    res.setHeader("Content-Type", sourceImage.mime_type);
-    imageStream.pipe(res);
   } catch (error) {
     logError("Failed to get project source image", error);
     res.status(500).json({ error: "Something went wrong" });
