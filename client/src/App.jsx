@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import UploadZone from "./components/UploadZone";
 import LogoUpload from "./components/LogoUpload";
 import PlatformSelector from "./components/PlatformSelector";
@@ -9,9 +9,10 @@ import { EMPTY_AI } from "./utils/aiState";
 import { buildContentExport } from "./utils/buildContentFile";
 import Hero from "./components/Hero";
 import HeroMockups from "./components/HeroMockups";
+import ProjectsPanel from "./components/ProjectsPanel";
 import useProjectAutosave from "./hooks/useProjectAutosave";
 import { fetchProject, fetchSourceImageFile } from "./utils/projectApi";
-import { clearLastProjectId, getLastProjectId } from "./utils/lastProject";
+import { clearLastProjectId, getLastProjectId, setLastProjectId } from "./utils/lastProject";
 
 const API_URL = "http://localhost:5000";
 
@@ -36,10 +37,71 @@ function App() {
   const [generateError, setGenerateError] = useState("");
   const [resetCount, setResetCount] = useState(0);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [isProjectsOpen, setIsProjectsOpen] = useState(false);
   const restoreStartedRef = useRef(false);
   const restoreRequestRef = useRef(0);
   const skipAssetClearRef = useRef(null);
-  const { saveStatus, restoreProject } = useProjectAutosave({ file, ai, resetCount });
+  const {projectId, saveStatus, restoreProject } = useProjectAutosave({ file, ai, resetCount });
+
+  const openProject = useCallback(async (id, fromPageLoad = false) => {
+    const requestId = ++restoreRequestRef.current;
+    setIsRestoring(true);
+
+    try {
+      const data = await fetchProject(id);
+      if (requestId !== restoreRequestRef.current) return false;
+      if (!data || !data.sourceImage) {
+        if (fromPageLoad) {
+          clearLastProjectId();
+          return false;
+        }
+        throw new Error(data ? "Could not load project photo." : "Could not load project.");
+      }
+      if (!data.project?.id) {
+        throw new Error("Could not load project.");
+      }
+
+      const restoredFile = await fetchSourceImageFile(
+        id,
+        data.sourceImage.original_name,
+      );
+      if (requestId !== restoreRequestRef.current) return false;
+
+      const restoredAi = {
+        ...EMPTY_AI,
+        ...(data.state || {}),
+        productInfo: {
+          ...EMPTY_AI.productInfo,
+          ...(data.state?.productInfo || {}),
+        },
+      };
+      const restoredPreviewUrl = URL.createObjectURL(restoredFile);
+      skipAssetClearRef.current = {
+        naming: restoredAi.naming,
+        brand: restoredAi.productInfo.brand,
+      };
+
+      restoreProject(data.project, restoredFile);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
+      setLastProjectId(id);
+      setFile(restoredFile);
+      setPreviewUrl(restoredPreviewUrl);
+      setLogoFile(null);
+      setLogoPreviewUrl("");
+      setLogoPlacement(DEFAULT_LOGO_PLACEMENT);
+      setSelectedIds([]);
+      setAi(restoredAi);
+      setAssets([]);
+      setZipName("");
+      setGenerateError("");
+      return true;
+    } finally {
+      if (requestId === restoreRequestRef.current) {
+        setIsRestoring(false);
+      }
+    }
+  }, [logoPreviewUrl, previewUrl, restoreProject]);
 
   useEffect(() => {
     fetch(`${API_URL}/api/health`)
@@ -59,51 +121,10 @@ function App() {
     const projectId = getLastProjectId();
     if (!projectId) return;
 
-    const requestId = ++restoreRequestRef.current;
-    setIsRestoring(true);
-
-    async function restoreLastProject() {
-      try {
-        const data = await fetchProject(projectId);
-        if (requestId !== restoreRequestRef.current) return;
-        if (!data || !data.sourceImage) {
-          clearLastProjectId();
-          return;
-        }
-        if (!data.project?.id) throw new Error("Could not load project.");
-
-        const restoredFile = await fetchSourceImageFile(
-          projectId,
-          data.sourceImage.original_name
-        );
-        if (requestId !== restoreRequestRef.current) return;
-
-        const restoredAi = {
-          ...EMPTY_AI,
-          ...(data.state || {}),
-          productInfo: {
-            ...EMPTY_AI.productInfo,
-            ...(data.state?.productInfo || {}),
-          },
-        };
-        const restoredPreviewUrl = URL.createObjectURL(restoredFile);
-        skipAssetClearRef.current = {
-          naming: restoredAi.naming,
-          brand: restoredAi.productInfo.brand,
-        };
-        setFile(restoredFile);
-        setPreviewUrl(restoredPreviewUrl);
-        setAi(restoredAi);
-        restoreProject(data.project, restoredFile);
-      } catch {
-        // Keep the remembered id so a transient server or network failure can be retried.
-      } finally {
-        if (requestId === restoreRequestRef.current) setIsRestoring(false);
-      }
-    }
-
-    restoreLastProject();
-  }, [restoreProject]);
+    openProject(projectId, true).catch(() => {
+      // Keep the remembered id so a transient server or network failure can be retried.
+    });
+  }, [openProject]);
 
   // If the brand or the naming choices change, results made with the old
   // names are out of date, so clear them.
@@ -162,6 +183,8 @@ function App() {
   }
 
   function handleStartOver() {
+    restoreRequestRef.current += 1;
+    setIsRestoring(false);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
     setFile(null);
@@ -175,6 +198,19 @@ function App() {
     setZipName("");
     setGenerateError("");
     setResetCount((count) => count + 1);
+  }
+
+  function handleCurrentProjectDeleted() {
+    handleStartOver();
+    clearLastProjectId();
+  }
+
+  async function handleOpenProject(id) {
+    const opened = await openProject(id);
+    if (opened) {
+      document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
+    }
+    return opened;
   }
 
   async function handleGenerate() {
@@ -238,7 +274,16 @@ function App() {
 
     return (
         <div className="grain relative overflow-hidden bg-ink pb-10">
-      <Hero />
+      <Hero onOpenProjects={() => setIsProjectsOpen(true)} />
+      <ProjectsPanel
+        open={isProjectsOpen}
+        onClose={() => setIsProjectsOpen(false)}
+        currentProjectId={projectId}
+        saveStatus={saveStatus}
+        onOpenProject={handleOpenProject}
+        onNewProject={handleStartOver}
+        onCurrentDeleted={handleCurrentProjectDeleted}
+      />
 
       <div className="mx-auto -mt-6 w-full max-w-[1200px] px-4 pb-12 sm:-mt-12 sm:px-8">
         <div className="mx-auto w-full sm:w-[95%]">

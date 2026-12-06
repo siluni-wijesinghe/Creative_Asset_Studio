@@ -59,6 +59,50 @@ export async function fetchSourceImageFile(id, originalName) {
   return new File([blob], name, { type: blob.type });
 }
 
+async function safeRequest(path, options, failureMessage) {
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, options);
+  } catch {
+    throw new Error("Could not reach the server.");
+  }
+  if (!response.ok) {
+    throw new Error(failureMessage);
+  }
+  if (response.status === 204) {
+    return null;
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(failureMessage);
+  }
+}
+
+export function listProjects() {
+  return safeRequest("/api/projects", undefined, "Could not load projects.");
+}
+
+export function renameProject(id, name) {
+  return safeRequest(
+    `/api/projects/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    },
+    "Could not rename project."
+  );
+}
+
+export function deleteProject(id) {
+  return safeRequest(
+    `/api/projects/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+    "Could not delete project."
+  );
+}
+
 export function createProject(name) {
   return request(
     "/api/projects",

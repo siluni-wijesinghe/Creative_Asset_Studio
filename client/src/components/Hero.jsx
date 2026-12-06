@@ -5,7 +5,7 @@ function scrollToStudio() {
 
 // The top of the black page. The layers, from back to front:
 //   guide lines and the big title  →  the illustration  →  nav and labels
-function Hero() {
+function Hero({ onOpenProjects }) {
   return (
    <section className="relative mx-auto aspect-[5/3] w-full max-w-[1200px] sm:aspect-[3/1]">
       {/* Thin vertical guide lines */}
@@ -26,13 +26,22 @@ function Hero() {
         <span className="hidden font-mono text-[11px] uppercase tracking-widest text-white/70 sm:block">
           One photo · Every platform
         </span>
-        <button
-          type="button"
-          onClick={scrollToStudio}
-          className="cursor-pointer rounded-full bg-white px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-stone-900 transition-colors hover:bg-stone-200"
-        >
-          Start
-        </button>
+        <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={onOpenProjects}
+            className="cursor-pointer rounded-full border border-white/30 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-white hover:bg-white/10"
+          >
+            Projects
+          </button>
+          <button
+            type="button"
+            onClick={scrollToStudio}
+            className="cursor-pointer rounded-full bg-white px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-stone-900 transition-colors hover:bg-stone-200"
+          >
+            Start
+          </button>
+        </div>
       </nav>
 
       {/* Short statements in the corners (wide screens only) */}
