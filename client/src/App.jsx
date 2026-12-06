@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import UploadZone from "./components/UploadZone";
 import LogoUpload from "./components/LogoUpload";
 import PlatformSelector from "./components/PlatformSelector";
@@ -10,6 +10,8 @@ import { buildContentExport } from "./utils/buildContentFile";
 import Hero from "./components/Hero";
 import HeroMockups from "./components/HeroMockups";
 import useProjectAutosave from "./hooks/useProjectAutosave";
+import { fetchProject, fetchSourceImageFile } from "./utils/projectApi";
+import { clearLastProjectId, getLastProjectId } from "./utils/lastProject";
 
 const API_URL = "http://localhost:5000";
 
@@ -33,7 +35,11 @@ function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState("");
   const [resetCount, setResetCount] = useState(0);
-  const { saveStatus } = useProjectAutosave({ file, ai, resetCount });
+  const [isRestoring, setIsRestoring] = useState(false);
+  const restoreStartedRef = useRef(false);
+  const restoreRequestRef = useRef(0);
+  const skipAssetClearRef = useRef(null);
+  const { saveStatus, restoreProject } = useProjectAutosave({ file, ai, resetCount });
 
   useEffect(() => {
     fetch(`${API_URL}/api/health`)
@@ -47,13 +53,75 @@ function App() {
       .catch(() => setPresetsError("Could not load platform options. Is the server running?"));
   }, []);
 
+  useEffect(() => {
+    if (restoreStartedRef.current) return;
+    restoreStartedRef.current = true;
+    const projectId = getLastProjectId();
+    if (!projectId) return;
+
+    const requestId = ++restoreRequestRef.current;
+    setIsRestoring(true);
+
+    async function restoreLastProject() {
+      try {
+        const data = await fetchProject(projectId);
+        if (requestId !== restoreRequestRef.current) return;
+        if (!data || !data.sourceImage) {
+          clearLastProjectId();
+          return;
+        }
+        if (!data.project?.id) throw new Error("Could not load project.");
+
+        const restoredFile = await fetchSourceImageFile(
+          projectId,
+          data.sourceImage.original_name
+        );
+        if (requestId !== restoreRequestRef.current) return;
+
+        const restoredAi = {
+          ...EMPTY_AI,
+          ...(data.state || {}),
+          productInfo: {
+            ...EMPTY_AI.productInfo,
+            ...(data.state?.productInfo || {}),
+          },
+        };
+        const restoredPreviewUrl = URL.createObjectURL(restoredFile);
+        skipAssetClearRef.current = {
+          naming: restoredAi.naming,
+          brand: restoredAi.productInfo.brand,
+        };
+        setFile(restoredFile);
+        setPreviewUrl(restoredPreviewUrl);
+        setAi(restoredAi);
+        restoreProject(data.project, restoredFile);
+      } catch {
+        // Keep the remembered id so a transient server or network failure can be retried.
+      } finally {
+        if (requestId === restoreRequestRef.current) setIsRestoring(false);
+      }
+    }
+
+    restoreLastProject();
+  }, [restoreProject]);
+
   // If the brand or the naming choices change, results made with the old
   // names are out of date, so clear them.
   useEffect(() => {
+    if (
+      skipAssetClearRef.current?.naming === ai.naming &&
+      skipAssetClearRef.current?.brand === ai.productInfo.brand
+    ) {
+      skipAssetClearRef.current = null;
+      return;
+    }
+    skipAssetClearRef.current = null;
     setAssets([]);
   }, [ai.naming, ai.productInfo.brand]);
 
   function handleFileSelected(newFile) {
+    restoreRequestRef.current += 1;
+    setIsRestoring(false);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setFile(newFile);
     setPreviewUrl(URL.createObjectURL(newFile));
@@ -182,6 +250,11 @@ function App() {
         id="studio"
         className="relative z-10 mx-auto -mt-8 max-w-[700px] scroll-mt-4 px-4 pb-16 sm:px-0"
       >
+      {isRestoring && (
+        <p aria-live="polite" className="mb-2 text-right font-mono text-[11px] uppercase text-stone-400">
+          Restoring your last project...
+        </p>
+      )}
       {file && saveStatus !== "idle" && (
         <p
           aria-live="polite"

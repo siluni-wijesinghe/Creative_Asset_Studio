@@ -18,6 +18,47 @@ async function request(path, options, fallbackMessage) {
   return responseData(response, fallbackMessage);
 }
 
+export async function fetchProject(id) {
+  let response;
+  try {
+    response = await fetch(`${API_URL}/api/projects/${encodeURIComponent(id)}`);
+  } catch {
+    throw new Error("Could not reach the server.");
+  }
+
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("Could not load project.");
+
+  try {
+    return await response.json();
+  } catch {
+    throw new Error("Could not load project.");
+  }
+}
+
+export async function fetchSourceImageFile(id, originalName) {
+  let response;
+  try {
+    response = await fetch(
+      `${API_URL}/api/projects/${encodeURIComponent(id)}/source-image`
+    );
+  } catch {
+    throw new Error("Could not reach the server.");
+  }
+
+  if (!response.ok) throw new Error("Could not load project photo.");
+
+  let blob;
+  try {
+    blob = await response.blob();
+  } catch {
+    throw new Error("Could not load project photo.");
+  }
+
+  const name = originalName || (blob.type === "image/png" ? "photo.png" : "photo.jpg");
+  return new File([blob], name, { type: blob.type });
+}
+
 export function createProject(name) {
   return request(
     "/api/projects",

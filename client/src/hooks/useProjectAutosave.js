@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EMPTY_AI } from "../utils/aiState";
 import { createProject, saveAiState, uploadSourceImage } from "../utils/projectApi";
+import { clearLastProjectId, setLastProjectId } from "../utils/lastProject";
 
 const RETRY_DELAYS = [2000, 5000, 10000];
 
@@ -72,10 +73,30 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
   const saveInFlightRef = useRef(false);
   const queuedSaveRef = useRef(null);
   const lastSavedRef = useRef(null);
+  const restoredProjectRef = useRef(null);
+  const previousFileRef = useRef(file);
 
   const setStatus = useCallback((status, targetFile, targetResetCount) => {
     setStatusRecord({ status, file: targetFile, resetCount: targetResetCount });
   }, []);
+
+  const restoreProject = useCallback((restoredProject, restoredFile) => {
+    const restored = {
+      id: restoredProject.id,
+      file: restoredFile,
+      resetCount: resetCountRef.current,
+    };
+    projectRequestRef.current += 1;
+    saveVersionRef.current += 1;
+    clearTimer(debounceTimerRef);
+    cancelRetry(retryTimerRef, retryResolverRef);
+    projectIdRef.current = restored.id;
+    queuedSaveRef.current = null;
+    lastSavedRef.current = null;
+    restoredProjectRef.current = restored;
+    setProject(restored);
+    setStatus("saved", restoredFile, restored.resetCount);
+  }, [setStatus]);
 
   function invalidateProject() {
     projectRequestRef.current += 1;
@@ -83,6 +104,7 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
     projectIdRef.current = null;
     queuedSaveRef.current = null;
     lastSavedRef.current = null;
+    restoredProjectRef.current = null;
     clearTimer(debounceTimerRef);
     cancelRetry(retryTimerRef, retryResolverRef);
   }
@@ -158,6 +180,12 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
   }, []);
 
   useEffect(() => {
+    const restored = restoredProjectRef.current;
+    if (restored?.file === file && restored.resetCount === resetCount) {
+      previousFileRef.current = file;
+      return;
+    }
+
     const requestId = ++projectRequestRef.current;
     const projectResetCount = resetCountRef.current;
     saveVersionRef.current += 1;
@@ -166,9 +194,13 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
     lastSavedRef.current = null;
     clearTimer(debounceTimerRef);
     cancelRetry(retryTimerRef, retryResolverRef);
+    restoredProjectRef.current = null;
     if (!file) {
+      if (previousFileRef.current) clearLastProjectId();
+      previousFileRef.current = file;
       return;
     }
+    previousFileRef.current = file;
     setStatus("saving", file, projectResetCount);
 
     async function initializeProject() {
@@ -180,6 +212,7 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
           throw error;
         }
         if (!mountedRef.current || requestId !== projectRequestRef.current) return;
+        setLastProjectId(project.id);
         try {
           await uploadSourceImage(project.id, file);
         } catch (error) {
@@ -204,12 +237,25 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
     lastResetCountRef.current = resetCount;
     resetCountRef.current = resetCount;
     invalidateProject();
+    clearLastProjectId();
   }, [resetCount]);
 
   useEffect(() => {
     const version = ++saveVersionRef.current;
     clearTimer(debounceTimerRef);
     cancelRetry(retryTimerRef, retryResolverRef);
+
+    const restored = restoredProjectRef.current;
+    if (
+      restored &&
+      restored.file === file &&
+      restored.id === projectId &&
+      restored.resetCount === resetCount
+    ) {
+      lastSavedRef.current = JSON.stringify(ai);
+      restoredProjectRef.current = null;
+      return;
+    }
 
     if (!projectId || isDeepEqual(ai, EMPTY_AI)) return;
 
@@ -230,5 +276,5 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
     return () => clearTimer(debounceTimerRef);
   }, [projectId, ai, file, resetCount, runSave]);
 
-  return { projectId, saveStatus };
+  return { projectId, saveStatus, restoreProject };
 }
