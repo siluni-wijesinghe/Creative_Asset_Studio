@@ -50,7 +50,7 @@ This project splits that work in two:
 
 ### Naming and export
 - File names follow `brand-product-platform-asset type-version`, for example `acme-blue-ceramic-coffee-mug-instagram-product-v1.jpg`
-- The ZIP contains the images and, if any text was approved, `approved-content.txt` organized by platform
+- The ZIP contains the images and, if any text was approved, `approved-content.md` organized by platform plus a small `content.json` file
 
 ## How AI is used (and where it isn't)
 

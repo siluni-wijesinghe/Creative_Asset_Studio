@@ -32,11 +32,11 @@ const PLATFORM_ITEMS = {
   ],
 };
 
-// Builds the content of approved-content.txt. Only approved texts go in.
+// Builds approved-content.md and content.json. Only approved texts go in.
 //   ai        = everything the AI produced
 //   platforms = the platforms that were exported: [{ id, name }]
-// Returns { text, generatedCount, approvedCount, leftOut }
-//   text is null when nothing is approved
+// Returns { text, json, generatedCount, approvedCount, leftOut }
+//   text and json are null when nothing is approved
 //   leftOut lists the texts that exist but are NOT approved
 export function buildContentExport(ai, platforms) {
   const generated = ITEMS.filter((item) => item.get(ai)?.text);
@@ -47,6 +47,7 @@ export function buildContentExport(ai, platforms) {
 
   const result = {
     text: null,
+    json: null,
     generatedCount: generated.length,
     approvedCount: approved.length,
     leftOut,
@@ -55,38 +56,84 @@ export function buildContentExport(ai, platforms) {
 
   const approvedIds = new Set(approved.map((item) => item.id));
   const textOf = (id) => ITEMS.find((item) => item.id === id).get(ai).text;
+  const exportedAt = new Date();
 
   // One section per exported platform, with only its approved texts
   const printed = new Set();
   const sections = [];
+  const platformContent = {};
   for (const platform of platforms) {
     const entries = [...(PLATFORM_ITEMS[platform.id] ?? []), ["altText", "Alt text"]];
     const blocks = [];
+    const items = [];
     for (const [id, heading] of entries) {
       if (!approvedIds.has(id)) continue;
       printed.add(id);
-      blocks.push(`${heading}:\n${textOf(id)}`);
+      const text = textOf(id);
+      blocks.push(`### ${heading}\n\n${toBlockquote(text)}`);
+      items.push({ id, heading, text });
     }
     if (blocks.length > 0) {
-      sections.push(`=== ${platform.name} ===\n\n${blocks.join("\n\n")}`);
+      sections.push(`## ${platform.name}\n\n${blocks.join("\n\n")}`);
+      platformContent[platform.id] = { name: platform.name, items };
     }
   }
 
   // Approved texts that no exported platform used
   const others = approved.filter((item) => !printed.has(item.id));
   if (others.length > 0) {
-    const blocks = others.map((item) => `${item.label}:\n${textOf(item.id)}`);
-    sections.push(`=== Other approved text ===\n\n${blocks.join("\n\n")}`);
+    const blocks = others.map(
+      (item) => `### ${item.label}\n\n${toBlockquote(textOf(item.id))}`,
+    );
+    sections.push(`## Other approved text\n\n${blocks.join("\n\n")}`);
   }
 
-  // A short header that says what this file is
-  const header = ["Creative Asset Studio: approved content"];
   const product = ai.naming?.product || ai.productInfo.name;
+  const brand = ai.productInfo.brand;
+  const version = ai.naming?.version;
+  const meta = {
+    product: product || null,
+    brand: brand || null,
+    version: version ?? null,
+    exportedAt: exportedAt.toISOString(),
+  };
+  const header = ["# Creative Asset Studio: approved content"];
   if (product) header.push(`Product: ${product}`);
-  if (ai.productInfo.brand) header.push(`Brand: ${ai.productInfo.brand}`);
-  if (ai.naming?.version) header.push(`Version: v${ai.naming.version}`);
-  header.push("Only text you approved is included. Check it once more before you publish.");
+  if (brand) header.push(`Brand: ${brand}`);
+  if (version) header.push(`Version: v${version}`);
+  header.push(
+    `Exported: ${localDate(exportedAt)}`,
+    "",
+    "Only text you approved is included. Check it once more before you publish.",
+  );
 
   result.text = [header.join("\n"), ...sections].join("\n\n") + "\n";
+  result.json = JSON.stringify({
+    meta,
+    platforms: platformContent,
+    other: others.map((item) => ({ id: item.id, label: item.label, text: textOf(item.id) })),
+  }, null, 2);
   return result;
+}
+
+function localDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function toBlockquote(text) {
+  return String(text)
+    .split(/(\r\n|\n|\r)/)
+    .map((part, index) => {
+      if (index % 2 === 1) return part;
+      const escaped = part.replace(
+        /^([ \t]*)(#{1,}|>|[-*+]|([0-9]+)\.(?=\s|$))/,
+        (match, indentation, marker, number) =>
+          number ? `${indentation}${number}\\.` : `${indentation}\\${marker}`,
+      );
+      return `> ${escaped}`;
+    })
+    .join("");
 }
