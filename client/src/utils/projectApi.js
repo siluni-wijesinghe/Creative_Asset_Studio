@@ -1,4 +1,4 @@
-import { API_URL } from "./aiApi";
+import { API_URL } from "./config";
 
 async function responseData(response, fallbackMessage) {
   const data = await response.json().catch(() => ({}));

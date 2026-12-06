@@ -1,20 +1,14 @@
 import { useEffect, useState } from "react";
 
-function AiRequestPending({ active }) {
+function DelayedPendingMessage() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!active) {
-      setVisible(false);
-      return undefined;
-    }
-
-    setVisible(false);
     const timer = setTimeout(() => setVisible(true), 8_000);
     return () => clearTimeout(timer);
-  }, [active]);
+  }, []);
 
-  if (!active || !visible) {
+  if (!visible) {
     return null;
   }
 
@@ -23,6 +17,10 @@ function AiRequestPending({ active }) {
       Still working. Gemini is busy, so this can take up to a minute.
     </p>
   );
+}
+
+function AiRequestPending({ active }) {
+  return active ? <DelayedPendingMessage /> : null;
 }
 
 export default AiRequestPending;

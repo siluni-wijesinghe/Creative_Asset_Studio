@@ -13,8 +13,7 @@ import ProjectsPanel from "./components/ProjectsPanel";
 import useProjectAutosave from "./hooks/useProjectAutosave";
 import { fetchProject, fetchSourceImageFile } from "./utils/projectApi";
 import { clearLastProjectId, getLastProjectId, setLastProjectId } from "./utils/lastProject";
-
-const API_URL = "http://localhost:5000";
+import { API_URL } from "./utils/config";
 
 function App() {
   const [serverStatus, setServerStatus] = useState("Checking server...");
@@ -40,8 +39,8 @@ function App() {
   const [isProjectsOpen, setIsProjectsOpen] = useState(false);
   const restoreStartedRef = useRef(false);
   const restoreRequestRef = useRef(0);
-  const skipAssetClearRef = useRef(null);
   const {projectId, saveStatus, restoreProject } = useProjectAutosave({ file, ai, resetCount });
+  const clearAssets = useCallback(() => setAssets([]), []);
 
   const openProject = useCallback(async (id, fromPageLoad = false) => {
     const requestId = ++restoreRequestRef.current;
@@ -76,10 +75,6 @@ function App() {
         },
       };
       const restoredPreviewUrl = URL.createObjectURL(restoredFile);
-      skipAssetClearRef.current = {
-        naming: restoredAi.naming,
-        brand: restoredAi.productInfo.brand,
-      };
 
       restoreProject(data.project, restoredFile);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -121,24 +116,12 @@ function App() {
     const projectId = getLastProjectId();
     if (!projectId) return;
 
-    openProject(projectId, true).catch(() => {
-      // Keep the remembered id so a transient server or network failure can be retried.
-    });
+    Promise.resolve()
+      .then(() => openProject(projectId, true))
+      .catch(() => {
+        // Keep the remembered id so a transient server or network failure can be retried.
+      });
   }, [openProject]);
-
-  // If the brand or the naming choices change, results made with the old
-  // names are out of date, so clear them.
-  useEffect(() => {
-    if (
-      skipAssetClearRef.current?.naming === ai.naming &&
-      skipAssetClearRef.current?.brand === ai.productInfo.brand
-    ) {
-      skipAssetClearRef.current = null;
-      return;
-    }
-    skipAssetClearRef.current = null;
-    setAssets([]);
-  }, [ai.naming, ai.productInfo.brand]);
 
   function handleFileSelected(newFile) {
     restoreRequestRef.current += 1;
@@ -321,7 +304,15 @@ function App() {
         onFileSelected={handleFileSelected}
       />
 
-      {file && <AiAssistant file={file} ai={ai} setAi={setAi} platforms={selectedIds} />}
+      {file && (
+        <AiAssistant
+          file={file}
+          ai={ai}
+          setAi={setAi}
+          platforms={selectedIds}
+          onClearAssets={clearAssets}
+        />
+      )}
 
       {file && (
         <LogoUpload

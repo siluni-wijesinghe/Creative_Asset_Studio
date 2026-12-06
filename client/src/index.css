@@ -32,12 +32,6 @@ body {
 /* ---------------------------------------------------------------
    Hero animations. Every movement is tiny and slow on purpose.
 ---------------------------------------------------------------- */
-/* Sparkles fade softly */
-@keyframes twinkle {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.95; }
-}
-
 .hero-mock-svg { width: 100%; height: auto; display: block; }
 
 .mock-enter,

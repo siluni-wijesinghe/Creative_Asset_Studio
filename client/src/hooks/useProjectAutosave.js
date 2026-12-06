@@ -205,19 +205,10 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
 
     async function initializeProject() {
       try {
-        let project;
-        try {
-          project = await createProject(fileProjectName(file));
-        } catch (error) {
-          throw error;
-        }
+        const project = await createProject(fileProjectName(file));
         if (!mountedRef.current || requestId !== projectRequestRef.current) return;
         setLastProjectId(project.id);
-        try {
-          await uploadSourceImage(project.id, file);
-        } catch (error) {
-          throw error;
-        }
+        await uploadSourceImage(project.id, file);
         if (!mountedRef.current || requestId !== projectRequestRef.current) return;
         projectIdRef.current = project.id;
         lastSavedRef.current = null;
@@ -230,7 +221,7 @@ export default function useProjectAutosave({ file, ai, resetCount }) {
       }
     }
     initializeProject();
-  }, [file, setStatus]);
+  }, [file, resetCount, setStatus]);
 
   useEffect(() => {
     if (lastResetCountRef.current === resetCount) return;

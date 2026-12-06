@@ -25,7 +25,7 @@ function GeneratedAssets({ assets, zipName, contentExport }) {
 
     try {
       await downloadAllAsZip(assets, zipName || "creative-assets.zip", extraFiles);
-    } catch (error) {
+    } catch {
       setZipError("Could not create the ZIP file. Please try again.");
     } finally {
       setIsZipping(false);

@@ -17,27 +17,41 @@ import CardShell from "../CardShell";
 //   ai        = everything the AI produced (see utils/aiState.js)
 //   setAi     = changes it
 //   platforms = the platform ids selected in the main platform picker
-function AiAssistant({ file, ai, setAi, platforms }) {
+function AiAssistant({ file, ai, setAi, platforms, onClearAssets }) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [error, setError] = useState("");
 
   // Makes a setter for ONE part of the ai object, for example setPart("altText").
   // Like useState's setter, it accepts a new value or a function.
-  const setPart = (key) => (update) =>
+  const setPart = (key) => (update) => {
+    if (key === "productInfo" || key === "naming") {
+      const nextValue = typeof update === "function" ? update(ai[key]) : update;
+      const invalidatesAssets =
+        key === "productInfo"
+          ? nextValue.brand !== ai.productInfo.brand
+          : nextValue !== ai.naming;
+      if (invalidatesAssets) onClearAssets();
+      setAi((current) => ({ ...current, [key]: nextValue }));
+      return;
+    }
+
     setAi((current) => ({
       ...current,
       [key]: typeof update === "function" ? update(current[key]) : update,
     }));
+  };
 
   async function handleAnalyze() {
     setIsAnalyzing(true);
     setError("");
     // Everything below the analysis belongs to the old analysis, so clear it.
     // What you typed in Product info stays.
+    if (ai.naming) onClearAssets();
     setAi((current) => ({ ...EMPTY_AI, productInfo: current.productInfo }));
 
     try {
       const analysis = await analyzeProduct(file, ai.productInfo);
+      onClearAssets();
       setAi((current) => ({
         ...current,
         analysis,

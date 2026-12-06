@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { API_URL } from "../utils/aiApi";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { API_URL } from "../utils/config";
 import { deleteProject, listProjects, renameProject } from "../utils/projectApi";
 
 const SECONDARY_BUTTON =
@@ -80,7 +80,9 @@ function ProjectsPanel({
   const loadRequestRef = useRef(0);
   const openActionRef = useRef(0);
   const saveStatusRef = useRef(saveStatus);
-  saveStatusRef.current = saveStatus;
+  useLayoutEffect(() => {
+    saveStatusRef.current = saveStatus;
+  }, [saveStatus]);
 
   useEffect(() => {
     if (!open) {
@@ -88,8 +90,12 @@ function ProjectsPanel({
     }
 
     const requestId = ++loadRequestRef.current;
-    setLoading(true);
-    setLoadError("");
+    Promise.resolve().then(() => {
+      if (requestId === loadRequestRef.current) {
+        setLoading(true);
+        setLoadError("");
+      }
+    });
     listProjects()
       .then((items) => {
         if (requestId === loadRequestRef.current) {

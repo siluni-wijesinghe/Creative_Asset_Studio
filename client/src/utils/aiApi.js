@@ -1,4 +1,4 @@
-export const API_URL = "http://localhost:5000";
+import { API_URL } from "./config";
 const AI_REQUEST_TIMEOUT_MS = 60_000;
 const CLIENT_TIMEOUT_MESSAGE = "The AI took too long to respond. Please try again.";
 const GEMINI_BUSY_MESSAGE = "Gemini is busy right now. Wait a minute and try again.";
