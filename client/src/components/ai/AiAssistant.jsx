@@ -7,6 +7,7 @@ import CaptionSection from "./CaptionSection";
 import SeoSection from "./SeoSection";
 import NamingSection from "./NamingSection";
 import SecondaryButton from "../SecondaryButton";
+import AiRequestPending from "./AiRequestPending";
 import { analyzeProduct } from "../../utils/aiApi";
 import { EMPTY_AI, defaultNaming } from "../../utils/aiState";
 import CardShell from "../CardShell";
@@ -68,6 +69,7 @@ function AiAssistant({ file, ai, setAi, platforms }) {
         <SecondaryButton className="w-full py-3" onClick={handleAnalyze} disabled={isAnalyzing}>
           {isAnalyzing ? "Analyzing..." : analysis ? "Analyze again" : "Analyze with AI"}
         </SecondaryButton>
+        <AiRequestPending active={isAnalyzing} />
       </div>
 
       {error && (

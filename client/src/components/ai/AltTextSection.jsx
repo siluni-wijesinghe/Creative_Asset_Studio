@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ContentCard from "./ContentCard";
 import SecondaryButton from "../SecondaryButton";
+import AiRequestPending from "./AiRequestPending";
 import { generateAltText } from "../../utils/aiApi";
 
 // "item" and "setItem" now come from App (through AiAssistant)
@@ -30,9 +31,12 @@ function AltTextSection({ analysis, item, setItem }) {
       </p>
 
       {!item && (
-        <SecondaryButton className="w-full py-3" onClick={run} disabled={busy}>
-          {busy ? "Writing..." : "Write alt text"}
-        </SecondaryButton>
+        <>
+          <SecondaryButton className="w-full py-3" onClick={run} disabled={busy}>
+            {busy ? "Writing..." : "Write alt text"}
+          </SecondaryButton>
+          <AiRequestPending active={busy} />
+        </>
       )}
 
       {error && (

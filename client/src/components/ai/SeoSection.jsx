@@ -1,6 +1,7 @@
 import { useState } from "react";
 import ContentCard from "./ContentCard";
 import SecondaryButton from "../SecondaryButton";
+import AiRequestPending from "./AiRequestPending";
 import { generateSeo } from "../../utils/aiApi";
 
 // The four texts we write, in display order
@@ -54,6 +55,7 @@ function SeoSection({ analysis, productInfo, items, setItems }) {
       <SecondaryButton className="w-full py-3" onClick={() => run("all")} disabled={busy !== ""}>
         {busy === "all" ? "Writing..." : items ? "Write all again" : "Write SEO metadata"}
       </SecondaryButton>
+      <AiRequestPending active={busy === "all"} />
 
       {error && (
         <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>

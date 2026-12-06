@@ -1,5 +1,6 @@
 import { useState } from "react";
 import SecondaryButton from "../SecondaryButton";
+import AiRequestPending from "./AiRequestPending";
 
 const STATUS_LABELS = { draft: "Draft", edited: "Edited", approved: "Approved" };
 const STATUS_STYLES = {
@@ -113,6 +114,7 @@ function ContentCard({ title, item, onChange, onRegenerate, isBusy, disabled, ro
           {isApproved ? "✓ Approved" : "Approve"}
         </button>
       </div>
+      <AiRequestPending active={isBusy} />
     </div>
   );
 }

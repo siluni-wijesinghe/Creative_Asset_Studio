@@ -2,6 +2,7 @@ import { useState } from "react";
 import ContentCard from "./ContentCard";
 import ToneSelector from "./ToneSelector";
 import SecondaryButton from "../SecondaryButton";
+import AiRequestPending from "./AiRequestPending";
 import { generateCaption } from "../../utils/aiApi";
 
 // The ids match the platforms the server knows
@@ -99,9 +100,12 @@ function CaptionSection({ analysis, productInfo, items, setItems }) {
       )}
 
       {!item && (
-        <SecondaryButton className="w-full py-3" onClick={run} disabled={busy !== ""}>
-          {busy === platform ? "Writing..." : `Write ${platformLabel} caption`}
-        </SecondaryButton>
+        <>
+          <SecondaryButton className="w-full py-3" onClick={run} disabled={busy !== ""}>
+            {busy === platform ? "Writing..." : `Write ${platformLabel} caption`}
+          </SecondaryButton>
+          <AiRequestPending active={busy === platform} />
+        </>
       )}
 
       {error && (
