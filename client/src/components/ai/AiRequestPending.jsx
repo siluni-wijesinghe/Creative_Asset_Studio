@@ -13,8 +13,8 @@ function DelayedPendingMessage() {
   }
 
   return (
-    <p className="mt-2 font-mono text-[11px] uppercase text-stone-400" aria-live="polite">
-      Still working. Gemini is busy, so this can take up to a minute.
+    <p className="mt-2 text-xs text-stone-400" aria-live="polite">
+      Still working. This can take up to a minute.
     </p>
   );
 }

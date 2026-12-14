@@ -298,12 +298,9 @@ function ProjectsPanel({
       >
         <header className="mb-5 flex items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-stone-400">
-              Saved work
-            </p>
             <h2
               id="projects-panel-title"
-              className="mt-2 font-display text-3xl leading-none text-white sm:text-4xl"
+              className="font-display text-3xl leading-none text-white sm:text-4xl"
             >
               Your projects
             </h2>
@@ -366,7 +363,7 @@ function ProjectsPanel({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate font-semibold text-white">{project.name}</p>
                       {project.id === currentProjectId && (
-                        <span className="rounded-full bg-sage/20 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-sage">
+                        <span className="rounded-full bg-sage/20 px-2 py-0.5 text-xs text-sage">
                           Open now
                         </span>
                       )}

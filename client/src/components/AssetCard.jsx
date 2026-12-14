@@ -1,9 +1,9 @@
 // One card for one generated asset, with a Download button.
 function AssetCard({ asset }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+    <div>
       {/* aspect-square keeps the picture area a square, whatever the image shape */}
-      <div className="flex aspect-square items-center justify-center bg-white/5">
+      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-white/5">
         <img
           className="max-h-full max-w-full"
           src={asset.url}
@@ -11,7 +11,7 @@ function AssetCard({ asset }) {
         />
       </div>
 
-      <div className="px-4 pb-4 pt-3.5">
+      <div className="pt-3">
         <p className="mb-1 font-semibold text-white">{asset.platform}</p>
         <p className="text-[13px] text-stone-400">
           {asset.width} × {asset.height} · {asset.format}

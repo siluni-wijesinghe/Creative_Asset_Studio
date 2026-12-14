@@ -2,7 +2,7 @@ import { useState } from "react";
 import AssetCard from "./AssetCard";
 import SecondaryButton from "./SecondaryButton";
 import { downloadAllAsZip } from "../utils/downloadZip";
-import CardShell from "./CardShell";
+import Section from "./Section";
 
 // The results section: a title, a Download All button, a note about the
 // AI text, and one card per asset.
@@ -33,11 +33,11 @@ function GeneratedAssets({ assets, zipName, contentExport }) {
   }
 
   return (
-    <CardShell step="05" label="Results" title="Your assets are ready" accent="cobalt">
+    <Section title="Your assets are ready">
       <div className="mb-4">
         <div
           aria-live="polite"
-          className="mb-2 font-mono text-[11px] uppercase text-stone-400"
+          className="mb-3 text-sm text-stone-400"
         >
           <p>
             {contentExport.approvedCount > 0
@@ -68,7 +68,7 @@ function GeneratedAssets({ assets, zipName, contentExport }) {
           <AssetCard key={asset.id} asset={asset} />
         ))}
       </div>
-    </CardShell>
+    </Section>
   );
 }
 

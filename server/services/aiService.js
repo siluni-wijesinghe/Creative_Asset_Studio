@@ -31,8 +31,9 @@ import { safeFilename } from "./filenameService.js";
 
 // A problem we understand. The message is safe to show to the user.
 const GEMINI_TOTAL_BUDGET_MS = 45_000;
-const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
+const GEMINI_REQUEST_TIMEOUT_MS = 15_000;
 const GEMINI_MIN_ATTEMPT_MS = 10_000;
+const GEMINI_FALLBACK_RESERVE_MS = 12_000;
 
 export class AiError extends Error {
   constructor(code, message, status = 500, details = {}) {
@@ -147,7 +148,11 @@ function translateGeminiError(error) {
   console.error("Gemini error:", error?.status, error?.message);
 
   const status = error?.status;
-  if (status === 503) {
+  if (status === 503 || status === 504 || isUnavailableError(error)) {
+    return geminiBusyError();
+  }
+
+  if (error?.name === "AbortError" || /aborted/i.test(error?.message ?? "")) {
     return geminiBusyError();
   }
 
@@ -199,15 +204,8 @@ async function callGemini({ contents, schema, systemInstruction }) {
 
   // If Gemini says it is busy, wait a moment and try again, up to 2 more times
   const waits = [1500, 3000];
-  const ensureAttemptBudget = (waitMs = 0) => {
-    const elapsedMs = performance.now() - startedAt;
-    const remainingMs = GEMINI_TOTAL_BUDGET_MS - elapsedMs;
-    if (waitMs + GEMINI_MIN_ATTEMPT_MS > remainingMs) {
-      console.warn(`Gemini remained busy after ${Math.round(elapsedMs)} ms; stopping.`);
-      throw geminiBusyError();
-    }
-    return remainingMs;
-  };
+  const remainingBudgetMs = () =>
+    GEMINI_TOTAL_BUDGET_MS - (performance.now() - startedAt);
   const generateContent = (model, timeoutMs) =>
     ai.models.generateContent({
       model,
@@ -223,8 +221,13 @@ async function callGemini({ contents, schema, systemInstruction }) {
   let response;
   let primaryBusyError;
   for (let attempt = 0; attempt <= waits.length; attempt++) {
-    const remainingMs = ensureAttemptBudget();
-    const timeoutMs = Math.min(GEMINI_REQUEST_TIMEOUT_MS, Math.floor(remainingMs));
+    const primaryBudgetMs = remainingBudgetMs() - GEMINI_FALLBACK_RESERVE_MS;
+    if (primaryBudgetMs < GEMINI_MIN_ATTEMPT_MS) {
+      if (!primaryBusyError) primaryBusyError = geminiBusyError();
+      break;
+    }
+
+    const timeoutMs = Math.min(GEMINI_REQUEST_TIMEOUT_MS, Math.floor(primaryBudgetMs));
     try {
       response = await generateContent(aiConfig.model, timeoutMs);
       break;
@@ -237,15 +240,15 @@ async function callGemini({ contents, schema, systemInstruction }) {
           throw quotaExceededError(error);
         }
 
-        const remainingMs = GEMINI_TOTAL_BUDGET_MS - (performance.now() - startedAt);
-        if (remainingMs < GEMINI_MIN_ATTEMPT_MS) {
-          throw quotaExceededError(error);
-        }
-        console.warn("Primary model quota exhausted, switching to fallback model");
+        const remainingMs = remainingBudgetMs();
         const fallbackTimeoutMs = Math.min(
           GEMINI_REQUEST_TIMEOUT_MS,
           Math.floor(remainingMs),
         );
+        if (fallbackTimeoutMs <= 0) {
+          throw quotaExceededError(error);
+        }
+        console.warn("Primary model quota exhausted, switching to fallback model");
         try {
           response = await generateContent(aiConfig.fallbackModel, fallbackTimeoutMs);
         } catch (fallbackError) {
@@ -256,18 +259,29 @@ async function callGemini({ contents, schema, systemInstruction }) {
         break;
       }
 
+      if (error?.name === "AbortError" || /aborted/i.test(error?.message ?? "")) {
+        primaryBusyError = error;
+        break;
+      }
+
       if (!isUnavailableError(error)) {
         throw translateGeminiError(error);
       }
 
+      primaryBusyError = error;
       if (attempt < waits.length) {
         const waitMs = waits[attempt];
-        ensureAttemptBudget(waitMs);
+        const remainingMs = remainingBudgetMs();
+        if (
+          remainingMs - waitMs - GEMINI_FALLBACK_RESERVE_MS <
+          GEMINI_MIN_ATTEMPT_MS
+        ) {
+          break;
+        }
         console.warn(`Gemini is busy (503). Trying again in ${waitMs} ms...`);
         await new Promise((resolve) => setTimeout(resolve, waitMs));
         continue;
       }
-      primaryBusyError = error;
     }
   }
 
@@ -282,8 +296,11 @@ async function callGemini({ contents, schema, systemInstruction }) {
       throw translateGeminiError(primaryBusyError);
     }
 
-    const remainingMs = ensureAttemptBudget();
+    const remainingMs = remainingBudgetMs();
     const timeoutMs = Math.min(GEMINI_REQUEST_TIMEOUT_MS, Math.floor(remainingMs));
+    if (timeoutMs <= 0) {
+      throw translateGeminiError(primaryBusyError);
+    }
     console.warn("Switching to fallback model");
     try {
       response = await generateContent(aiConfig.fallbackModel, timeoutMs);

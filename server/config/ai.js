@@ -7,6 +7,4 @@ export const aiConfig = {
   // Images are shrunk before they are sent to Gemini (Phase 1)
   maxImageSide: 1024,
 
-  // Give up on a Gemini call after this many milliseconds
-  timeoutMs: 60000,
 };

@@ -42,7 +42,7 @@ function ContentCard({ title, item, onChange, onRegenerate, isBusy, disabled, ro
   const tooLong = maxChars && item.text.length > maxChars;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 text-stone-300">
+    <div className="border-t border-white/10 pt-4 text-stone-300">
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="text-[13px] font-semibold text-white">{title}</p>
         <span className={`rounded-full px-2.5 py-0.5 text-xs ${STATUS_STYLES[item.status]}`}>

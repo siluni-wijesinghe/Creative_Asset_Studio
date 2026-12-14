@@ -102,7 +102,7 @@ function LogoEditor({ productUrl, logoUrl, presets, placement, onChange }) {
   }
 
   return (
-    <div className="mt-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-white">
+    <div className="mt-5 text-white">
       {/* Choose which platform shape to preview */}
       <div className="mb-3.5 flex flex-wrap items-center gap-2">
         <span className="mr-1 text-[13px] text-stone-300">Preview shape</span>

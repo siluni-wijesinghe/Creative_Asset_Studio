@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import CardShell from "./CardShell";
+import Section from "./Section";
 
 // Settings for what we accept. Easy to change later.
 const ALLOWED_TYPES = ["image/jpeg", "image/png"];
@@ -51,12 +51,7 @@ function UploadZone({ file, previewUrl, onFileSelected }) {
     : "border-white/20 bg-white/5 hover:bg-white/10";
 
   return (
-    <CardShell
-      step="01"
-      label="Upload"
-      title="Drop in your product photo"
-      accent="cobalt"
-    >
+    <Section title="Drop in your product photo">
       <div
         className={`cursor-pointer rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${zoneColors}`}
         onClick={() => inputRef.current.click()}
@@ -97,7 +92,7 @@ function UploadZone({ file, previewUrl, onFileSelected }) {
       {error && (
         <p className="mt-3 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>
       )}
-    </CardShell>
+    </Section>
   );
 }
 

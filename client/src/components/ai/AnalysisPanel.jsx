@@ -54,7 +54,7 @@ function AnalysisPanel({ analysis }) {
   const percent = Math.round(analysis.confidence * 100);
 
   return (
-    <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4 text-stone-300">
+    <div className="mt-8 text-stone-300">
       {!analysis.isProduct && (
         <p className="mb-4 rounded-xl border border-amber-300/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
           This doesn't look like a product photo, so these results may not be useful.

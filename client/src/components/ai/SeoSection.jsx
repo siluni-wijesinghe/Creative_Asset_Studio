@@ -45,7 +45,7 @@ function SeoSection({ analysis, productInfo, items, setItems }) {
   }
 
   return (
-    <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4 text-stone-300">
+    <div className="mt-8 text-stone-300">
       <h3 className="mb-1 text-sm font-semibold text-white">SEO metadata</h3>
       <p className="mb-3 text-[13px] text-stone-300">
         For a product page or listing. Written only from the analysis and your notes. Review every

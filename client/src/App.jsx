@@ -279,14 +279,14 @@ function App() {
         className="relative z-10 mx-auto -mt-8 max-w-[700px] scroll-mt-4 px-4 pb-16 sm:px-0"
       >
       {isRestoring && (
-        <p aria-live="polite" className="mb-2 text-right font-mono text-[11px] uppercase text-stone-400">
+        <p aria-live="polite" className="mb-2 text-right text-xs text-stone-400">
           Restoring your last project...
         </p>
       )}
       {file && saveStatus !== "idle" && (
         <p
           aria-live="polite"
-          className={`mb-2 text-right font-mono text-[11px] uppercase ${
+          className={`mb-2 text-right text-xs ${
             saveStatus === "error" ? "text-red-300" : "text-stone-400"
           }`}
         >

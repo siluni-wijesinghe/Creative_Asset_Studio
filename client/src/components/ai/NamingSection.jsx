@@ -58,7 +58,7 @@ function NamingSection({ brand, naming, onNamingChange, platforms }) {
   }, [brand, product, assetType, version, platforms]);
 
   return (
-    <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4 text-stone-300">
+    <div className="mt-8 text-stone-300">
       <h3 className="mb-1 text-sm font-semibold text-white">File naming</h3>
       <p className="mb-3 text-[13px] text-stone-300">
         Pattern: brand-product-platform-asset type-version. The names are built by the app, not by
@@ -80,7 +80,7 @@ function NamingSection({ brand, naming, onNamingChange, platforms }) {
         <label className="block">
           <span className="mb-1 block text-[13px] text-stone-300">Asset type</span>
           <select
-            className={inputClass}
+            className={`${inputClass} [color-scheme:dark]`}
             value={assetType}
             onChange={(e) => update({ assetType: e.target.value })}
           >
@@ -128,7 +128,7 @@ function NamingSection({ brand, naming, onNamingChange, platforms }) {
       )}
 
       {names.length > 0 && (
-        <ul className="space-y-1.5 rounded-xl border border-white/10 bg-white/5 p-3">
+        <ul className="space-y-1.5">
           {names.map((item) => (
             <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
               <span className="text-[13px] text-stone-400">{item.platform}</span>

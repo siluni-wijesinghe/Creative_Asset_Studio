@@ -16,6 +16,11 @@ body {
   color: #1c1917;
 }
 
+select option {
+  background-color: #141414;
+  color: #f2f2f2;
+}
+
 /* A fine, even, paper-like grain over an element. The element needs to be
    "relative" (the grain is positioned inside it) and never blocks clicks. */
 .grain::after {

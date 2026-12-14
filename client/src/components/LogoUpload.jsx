@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import LogoEditor from "./LogoEditor";
 import SecondaryButton from "./SecondaryButton";
-import CardShell from "./CardShell";
+import Section from "./Section";
 
 // Logos are usually PNG (they can be transparent), but JPG is fine too.
 const ALLOWED_TYPES = ["image/png", "image/jpeg"];
@@ -41,8 +41,8 @@ function LogoUpload({
   }
 
   return (
-    <CardShell step="03" label="Brand" title="Add your logo" accent="cream">
-      <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 text-white">
+    <Section title="Add your logo">
+      <div className="flex items-center gap-4 text-white">
         {logoPreviewUrl ? (
           <>
             <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white/10">
@@ -89,7 +89,7 @@ function LogoUpload({
           onChange={onPlacementChange}
         />
       )}
-    </CardShell>
+    </Section>
   );
 }
 
